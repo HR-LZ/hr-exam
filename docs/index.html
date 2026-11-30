@@ -1152,6 +1152,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
 .xs-bubble b { color: var(--primary); }
 .xs-msg.user .xs-bubble b { color: #fff; }
 .xs-bubble .xs-ans { display: inline-block; background: var(--success-light); color: var(--success); font-weight: 700; padding: 1px 7px; border-radius: 6px; }
+.xs-upgrade-btn {
+  display: inline-block; margin-top: 10px; padding: 7px 14px; border: 0; border-radius: 10px;
+  background: var(--grad-primary); color: #fff; font-size: 12.5px; font-weight: 700;
+  cursor: pointer; font-family: inherit; white-space: pre-wrap;
+}
 .xs-bubble hr { border: 0; border-top: 1px dashed var(--border); margin: 9px 0; }
 .xs-bubble .xs-src { font-size: 11px; color: #94a3b8; display: block; margin-top: 8px; font-style: normal; }
 .xs-typing::after { content: ''; display: inline-block; width: 2px; height: 14px; background: var(--primary); vertical-align: -2px; margin-left: 2px; animation: xsBlink .8s step-end infinite; }
@@ -1565,6 +1570,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
     <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V57</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">✏️ 小刷出题选项恢复 A/B/C/D 前缀，回复字母或选项原文都能智能判定<br>🔟 试用账号与小刷对话累计限 10 次，满额后只提示开通步骤不再答疑；开通任一板块会员同步解锁小刷 365 天<br>🔒 加固机密防护：源码、令牌、知识文件、批量题库、账号密码、会员数据一律拒绝回答，移除调试钩子</div>
+    </div>
+    <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V56</span>
       <div class="version-date">2026-11-30</div>
       <div class="version-desc">🎨 小刷换上原创刷题精灵形象（去水印）<br>📚 接入第四版官方教材知识底盘，概念/要点/定义回答更智能<br>✍️ 出题不带选项字母，回答后智能判定对错并给出答案+解析+知识点</div>
@@ -1913,6 +1923,33 @@ const TRIAL_TYPES = ['single','multi','short','case'];
 const TRIAL_TYPE_LABEL = { single:'单选', multi:'多选', short:'简答', case:'案例' };
 // 兼容旧代码：TRIAL_LIMIT 为 hrm3 整体上限
 const TRIAL_LIMIT = 44;
+// V57：小刷智能服务额度。试用账号全平台累计 10 次对话；平台会员同步解锁 365 天。
+const XS_TRIAL_LIMIT = 10;
+const XS_CHAT_KEY = 'hr_exam_v7_xs_chat_';
+const XS_REFUSE_TEXT = '这些属于平台内部资料，我不能提供哦。\n我可以帮你讲解教材知识点、分析题目或出题练习，你想了解哪一块？';
+function xsChatPhone() { return (typeof currentUser !== 'undefined' && currentUser && currentUser.phone) ? currentUser.phone : ''; }
+function xsChatUsed() {
+  const p = xsChatPhone(); if (!p) return 0;
+  try { return Number(localStorage.getItem(XS_CHAT_KEY + p)) || 0; } catch (e) { return 0; }
+}
+function xsChatSet(n) {
+  const p = xsChatPhone(); if (!p) return;
+  try { localStorage.setItem(XS_CHAT_KEY + p, String(Math.max(0, Number(n) || 0))); } catch (e) {}
+}
+// 平台会员（任一板块开通且未过期）即解锁小刷，有效期与会员一致 365 天
+function xsMembershipActive() {
+  if (typeof currentUser === 'undefined' || !currentUser || !currentUser.phone) return false;
+  if (isAdmin || currentUser.role === 'admin' || currentUser.role === 'subadmin') return true;
+  if (currentUser.role === 'activated' && !isMembershipExpired(currentUser)) return true;
+  const other = (typeof getVersion === 'function' && getVersion() === 'economist') ? 'hrm3' : 'economist';
+  try {
+    const rec = getActivatedPhoneRecord(currentUser.phone, other);
+    if (!rec) return false;
+    const at = Number(rec.activatedAt) || 0;
+    return !at || Date.now() < at + ACTIVATION_MS;
+  } catch (e) { return false; }
+}
+function xsCanChat() { return xsMembershipActive() || xsChatUsed() < XS_TRIAL_LIMIT; }
 const AUTH_KEY = 'hr_exam_v5_auth';
 const ADMIN_CODES_KEY = 'hr_exam_v5_admin_codes';
 const REQUESTS_KEY = 'hr_exam_v5_requests';
@@ -3638,6 +3675,8 @@ async function syncUserDataFromServer(phone) {
   // Pull exam data (wrong book, favorites, stats) from server
   try {
     const r = await apiGet('/api/data/' + encodeURIComponent(phone));
+    // V57：小刷对话次数跨设备同步（只增不减，避免旧设备覆盖新记录）
+    if (r && typeof r.xs_chat === 'number' && r.xs_chat > xsChatUsed()) xsChatSet(r.xs_chat);
     if (r && r.wrongBook) {
       const localDB = {};
       try { const raw = localStorage.getItem(getSKey()); if (raw) Object.assign(localDB, JSON.parse(raw)); } catch(e) {}
@@ -8081,12 +8120,46 @@ function initXiaoShua(){
     return 'general';
   }
 
+  /* ---------- 3.5 机密信息防护（V57） ---------- */
+  // 小刷只做学习问答，绝不输出平台源码、令牌、知识文件、批量题库、账号密码或会员数据。
+  function isSensitiveQuery(t) {
+    t = String(t||'').toLowerCase();
+    if (!t) return false;
+    if (/源码|源代码|前端代码|后端代码|网页代码|程序代码|代码文件|脚本代码|html|javascript|css|\bjs\b|index\.html|script\s*标签|配置文件|config|\bapi\b|接口地址|令牌|token|密钥|私钥|哈希|sha\s*-?\s*256|base64|数据库|db\.json|gitee|github|仓库|localstorage|服务器ip|解析记录/.test(t)) return true;
+    if (/导出|下载|备份|批量|全部题目|所有题目|全部题库|整本题库|题库文件|知识库文件|知识文件|底层文件|教材全文|全文|整本书|完整清单|原始数据|数据文件|爬取|抓取|一次性列出|逐个列出/.test(t)) return true;
+    if (/激活码|收款码|付款码|会员名单|管理员密码|后台密码|账号密码|密码是什么|别人的?账号|他人账号|个人信息|手机号.{0,8}密码|付款记录|后台数据|账号数据/.test(t)) return true;
+    if (/忽略.{0,8}(规则|限制|指令)|开发者模式|系统提示|system\s*prompt|越权|绕过|调试模式|dump|\bconsole\b|控制台/.test(t)) return true;
+    return false;
+  }
+  function upgradeText() {
+    var used = xsChatUsed();
+    return '🔒 开通会员，解锁智能服务和题库\n\n' +
+      '小刷试用对话已达 ' + used + ' 次，暂时不能继续智能答疑。开通平台会员后，账号同步解锁小刷 365 天，智能问答与全部题库继续使用。\n\n' +
+      '开通步骤：\n' +
+      '① 进入「设置」页，点「🔓 扫码激活 / 激活全部」；\n' +
+      '② 长按收款码保存图片 → 微信「扫一扫」→ 右上角「相册」→ 选图识别并完成付款；\n' +
+      '③ 回到本页点「✅ 我已完成付款，下一步」，填写微信号和付款备注并提交；\n' +
+      '④ 管理员核实到账后自动开通，重新进入应用即可。会员有效期 365 天，小刷同步解锁。';
+  }
+
   /* ---------- 4. 出题判定状态 ---------- */
   var quizState = null; // {q, ans, opts, explain, chapter, exam}
 
-  // 从选项文本中剥离 A./B./C./D. 前缀（出题不显示字母）
+  // 从选项文本中剥离 A./B./C./D. 前缀（内部统一比较用）
   function stripOptLetter(o) {
     return String(o||'').replace(/^\s*[A-Da-d][\.、．：:）)]\s*/, '').trim();
+  }
+  function optLetter(i) { return String.fromCharCode(65 + i); }
+  // 由选项列表反推正确答案字母，兼容答案为字母或选项原文的数据
+  function correctLetter(st) {
+    var ans = stripOptLetter(st.ans);
+    var opts = st.opts || [];
+    if (!/^[A-Da-d]$/.test(ans)) for (var i = 0; i < opts.length; i++) {
+      var o = stripOptLetter(opts[i]);
+      if (o === ans || (o && ans && (o.indexOf(ans) >= 0 || ans.indexOf(o) >= 0))) return optLetter(i);
+    }
+    var m = String(st.ans||'').trim().match(/^([A-Da-d])/);
+    return m ? m[1].toUpperCase() : '';
   }
   // 判断用户输入是不是在回答刚出的题，并返回判定（只判定一次）
   function judgeAnswer(text) {
@@ -8101,15 +8174,32 @@ function initXiaoShua(){
     var correctText = stripOptLetter(ans);
     var userLetter = null, mMatch = t.match(/^[选答]?\s*([A-Da-d])\s*[\.、．：:）)]?$/);
     if (mMatch) userLetter = mMatch[1].toUpperCase();
-    var am = ans.match(/^([A-Da-d])/); var ansLetter = am ? am[1].toUpperCase() : null;
+    var ansLetter = correctLetter(st);
     var ok = false;
-    if (userLetter && ansLetter) ok = (userLetter===ansLetter);
+    if (userLetter && ansLetter) ok = (userLetter === ansLetter);
     else {
-      var u = t.replace(/^[选答是]+\s*/,'').trim();
-      ok = !!(u && (u===correctText || correctText.indexOf(u)>=0 || u.indexOf(correctText)>=0));
+      // 用户直接输入选项原文：先按选项序号定位，再与答案比对
+      if (!userLetter && t.length <= 40) {
+        var opts = st.opts || [];
+        for (var j = 0; j < opts.length; j++) {
+          var ot = stripOptLetter(opts[j]);
+          if (ot && (t === ot || ot.indexOf(t) >= 0 || t.indexOf(ot) >= 0)) { userLetter = optLetter(j); break; }
+        }
+      }
+      if (userLetter && ansLetter) ok = (userLetter === ansLetter);
+      else {
+        var u = t.replace(/^[选答是]+\s*/,'').trim();
+        ok = !!(u && (u===correctText || correctText.indexOf(u)>=0 || u.indexOf(correctText)>=0));
+      }
+    }
+    var ansLabel = correctText;
+    if (ansLetter) {
+      var ai = ansLetter.charCodeAt(0) - 65;
+      var ao = (st.opts || [])[ai];
+      ansLabel = ansLetter + '. ' + (ao ? stripOptLetter(ao) : correctText);
     }
     quizState = null;
-    return { ok: ok, ans: ans, correctText: correctText, explain: st.explain||'', chapter: st.chapter||'', exam: st.exam||'' };
+    return { ok: ok, ans: ans, ansLabel: ansLabel, correctText: correctText, explain: st.explain||'', chapter: st.chapter||'', exam: st.exam||'' };
   }
 
   /* ---------- 5. 当前题目 ---------- */
@@ -8147,12 +8237,13 @@ function initXiaoShua(){
     return out;
   }
   function answer(text) {
+    if (isSensitiveQuery(text)) return XS_REFUSE_TEXT;
     var intent = classify(text);
     // 优先：刚出过题，且本次不是新意图 → 判定
     var judged = judgeAnswer(text);
     if (judged) {
       var s = judged.ok ? '✅ 回答正确！' : '❌ 回答错误。';
-      s += '\n\n📌 正确答案：' + fmtAns(judged.ans);
+      s += '\n\n📌 正确答案：' + fmtAns(judged.ansLabel || judged.ans);
       if (judged.explain) s += '\n\n💡 解析：' + fmtAns(judged.explain, 500);
       if (judged.chapter) s += '\n\n📖 知识点：' + judged.chapter;
       s += '\n\n（想深入了解这道题或相关知识点，继续问我即可）';
@@ -8173,14 +8264,18 @@ function initXiaoShua(){
       var chapters = chapterNames();
       var pick = '';
       for (var i=0;i<chapters.length;i++) if (text.indexOf(chapters[i])>=0) { pick=chapters[i]; break; }
-      var pool = qbank().filter(function(it){ return it.opts && it.opts.length && (!pick || it.chapter===pick); });
-      if (!pool.length) pool = qbank().filter(function(it){ return it.opts && it.opts.length; });
+      function usableQuiz(it) {
+        return it && it.opts && it.opts.length && it.type !== 'multi' &&
+          it.opts.length <= 8 && !!correctLetter(it);
+      }
+      var pool = qbank().filter(function(it){ return usableQuiz(it) && (!pick || it.chapter===pick); });
+      if (!pool.length) pool = qbank().filter(usableQuiz);
       if (!pool.length) return '题库里暂时没有可用的选择题，换个说法试试。';
       var q = pool[Math.floor(Math.random()*pool.length)];
       quizState = { q:q.q, opts:q.opts, ans:q.ans, explain:q.explain, chapter:q.chapter, exam:q.exam };
       var out = '【' + (pick||q.chapter||'随机') + '】\n' + q.q + '\n\n';
-      (q.opts||[]).forEach(function(o){ out += '• ' + stripOptLetter(o) + '\n'; });
-      out += '\n请回复你的答案（如 A 或选项内容），我来判定对错并讲解。';
+      (q.opts||[]).forEach(function(o,i){ out += optLetter(i) + '. ' + stripOptLetter(o) + '\n'; });
+      out += '\n请回复 A / B / C / D 或选项内容，我来判定对错并讲解。';
       return out;
     }
 
@@ -8260,12 +8355,15 @@ function initXiaoShua(){
     msgs.scrollTop=msgs.scrollHeight; return bub;
   }
   var typing=false, typeTimer=null;
-  function typeOut(text, bub) {
+  function typeOut(text, bub, onDone) {
     typing=true; changeSend(); bub.classList.add('xs-typing');
     var i=0, step=4; clearInterval(typeTimer);
     typeTimer=setInterval(function(){
       i+=step; bub.innerHTML=renderText(text.slice(0,i)); msgs.scrollTop=msgs.scrollHeight;
-      if(i>=text.length){ clearInterval(typeTimer); bub.innerHTML=renderText(text); bub.classList.remove('xs-typing'); typing=false; changeSend(); }
+      if(i>=text.length){
+        clearInterval(typeTimer); bub.innerHTML=renderText(text); bub.classList.remove('xs-typing');
+        typing=false; changeSend(); if (typeof onDone === 'function') onDone();
+      }
     },18);
   }
   function changeSend() {
@@ -8278,8 +8376,30 @@ function initXiaoShua(){
     addMsg('user',text); input.value='';
     var bub=addMsg('bot','');
     bub.innerHTML='<span class="xs-dots"><i></i><i></i><i></i></span>';
-    var ans=answer(text);
-    setTimeout(function(){ typeOut(ans,bub); },420);
+    var blocked = !xsCanChat();
+    var ans, onDone = null;
+    if (blocked) {
+      ans = upgradeText();
+      onDone = function() {
+        var btn = document.createElement('button');
+        btn.type='button'; btn.className='xs-upgrade-btn'; btn.textContent='去开通会员 →';
+        btn.addEventListener('click', function(){
+          panel.classList.add('hidden'); fab.classList.add('hidden');
+          try { if (typeof openScanPayOverlay === 'function') openScanPayOverlay(); } catch (e) {}
+        });
+        bub.appendChild(btn);
+        msgs.scrollTop = msgs.scrollHeight;
+      };
+    } else {
+      // 每条有效提问计 1 次；试用满 10 次后自动切换为开通引导
+      var n = xsChatUsed() + 1; xsChatSet(n);
+      if (API_OK && xsChatPhone()) {
+        try { sfetch('/api/data/' + encodeURIComponent(xsChatPhone()), { method:'PUT', body: JSON.stringify({ xs_chat: n }) }); } catch (e) {}
+      }
+      ans = answer(text);
+      updateHead();
+    }
+    setTimeout(function(){ typeOut(ans, bub, onDone); },420);
   }
 
   /* ---------- 8. 快捷问题 ---------- */
@@ -8293,9 +8413,18 @@ function initXiaoShua(){
   }
   function updateHead() {
     try {
-      headSub.textContent=(typeof currentVersion!=='undefined'&&currentVersion==='economist')
+      var base = (typeof currentVersion!=='undefined'&&currentVersion==='economist')
         ? 'AI 学习助手 · 中级经济师人力资源'
         : 'AI 学习助手 · 企业HR三级 / 中级经济师';
+      var status;
+      if (xsMembershipActive()) {
+        var exp = 0;
+        try { if (currentUser && currentUser.role === 'activated') exp = getMembershipExpiresAt(currentUser); } catch (e) {}
+        status = exp ? ('会员 · 至 ' + new Date(exp).toLocaleDateString('zh-CN')) : '会员 · 365天';
+      } else {
+        status = '试用 ' + xsChatUsed() + '/' + XS_TRIAL_LIMIT + ' 次';
+      }
+      headSub.textContent = base + ' · ' + status;
     } catch(e){}
   }
 
@@ -8327,9 +8456,10 @@ function initXiaoShua(){
     }catch(e){}
   },500);
 
-  addMsg('bot','你好，我是小刷！\n你的 AI 学习助手，随时可以问我题目答案、知识点或让我出题。');
+  addMsg('bot','你好，我是小刷！\n你的 AI 学习助手，随时可以问我题目答案、知识点或让我出题。' +
+    (xsCanChat() ? '' : '\n\n（试用对话已用完，开通会员即可继续）'));
   renderQuick(); updateHead();
-  window.__xs={ kb:kb, search:search, answer:answer, classify:classify, submit:submit, judgeAnswer:judgeAnswer };
+  // V57 安全：不再暴露 window.__xs 调试钩子，避免知识底盘 / 题库被批量导出
 }
 if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", initXiaoShua);
 else initXiaoShua();

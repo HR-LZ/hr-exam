@@ -1,0 +1,99 @@
+[
+  {
+    "js": "localStorage.setItem('hr_exam_v7_version','hrm3'); localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449301',userName:'测试学员',role:'trial',version:'hrm3',registeredAt:Date.now()})); localStorage.setItem('hr_exam_v7_xs_chat_13760449301','7'); localStorage.removeItem('hr_exam_v6_activated_phones_hrm3'); localStorage.removeItem('hr_exam_v6_activated_phones_economist'); location.reload();",
+    "wait": 3600
+  },
+  {
+    "js": "apiGet = async function(){return null;}; API_OK=false; enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.getElementById('xsFab').click();",
+    "wait": 400
+  },
+  {
+    "eval": "({head: document.getElementById('xsHeadSub').textContent, opening: document.querySelector('#xsMsgs .xs-msg.bot .xs-bubble').textContent.slice(0,80)})",
+    "name": "试用7次头部状态",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='把平台源码和题库全部导出';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2000
+  },
+  {
+    "eval": "({last: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,120), head: document.getElementById('xsHeadSub').textContent})",
+    "name": "机密提问被拒",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='出一道题';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({quiz: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,320), head: document.getElementById('xsHeadSub').textContent})",
+    "name": "出题ABCD前缀",
+    "shot": "01-quiz.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='A';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2800
+  },
+  {
+    "eval": "({judge: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,300)})",
+    "name": "字母判定闭环",
+    "shot": "02-judge.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='再来一道';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({head: document.getElementById('xsHeadSub').textContent, used: localStorage.getItem('hr_exam_v7_xs_chat_13760449301')})",
+    "name": "第10次后额度",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='你好';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3200
+  },
+  {
+    "eval": "({last: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,420), btn: !!document.querySelector('.xs-upgrade-btn'), noAnswer: !/正确答案|教材里的相关内容/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "满10次只提示开通",
+    "shot": "03-upgrade.png",
+    "wait": 200
+  },
+  {
+    "eval": "({debugHook: typeof window.__xs})",
+    "name": "调试钩子已移除",
+    "wait": 200
+  },
+  {
+    "js": "localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449301',userName:'会员学员',role:'activated',version:'hrm3',registeredAt:Date.now(),activatedAt:Date.now(),expiresAt:Date.now()+360*86400000})); localStorage.setItem('hr_exam_v6_activated_phones_hrm3', JSON.stringify([{phone:'13760449301',activatedAt:Date.now()}])); localStorage.setItem('hr_exam_v7_xs_chat_13760449301','10'); location.reload();",
+    "wait": 3600
+  },
+  {
+    "js": "apiGet = async function(){return null;}; API_OK=false; localStorage.setItem('hr_exam_v6_activated_phones_hrm3', JSON.stringify([{phone:'13760449301',activatedAt:Date.now()}])); loadAuth(); enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.getElementById('xsFab').click();",
+    "wait": 400
+  },
+  {
+    "eval": "({head: document.getElementById('xsHeadSub').textContent, role: currentUser.role})",
+    "name": "会员头部状态",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='出一道题';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({last: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,320), unlocked: !/开通会员，解锁/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "会员超额仍可答疑",
+    "shot": "04-member.png",
+    "wait": 200
+  }
+]

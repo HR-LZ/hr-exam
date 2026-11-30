@@ -1,0 +1,29 @@
+[
+  {
+    "js": "localStorage.setItem('hr_exam_v7_version','hrm3'); localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449301',userName:'测试学员',role:'trial',version:'hrm3'})); localStorage.setItem('hr_exam_v7_xs_chat_13760449301','10'); location.reload();",
+    "wait": 3600
+  },
+  {
+    "js": "apiGet = async function(){return null;}; API_OK=false; enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.getElementById('xsFab').click(); (function(){var i=document.getElementById('xsInput');i.value='你好';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3200
+  },
+  {
+    "eval": "({btn: !!document.querySelector('.xs-upgrade-btn')})",
+    "name": "开通按钮存在",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('.xs-upgrade-btn').click();",
+    "wait": 600
+  },
+  {
+    "eval": "({payOpen: !document.getElementById('scanPayOverlay').classList.contains('hidden'), panelClosed: document.getElementById('xsPanel').classList.contains('hidden'), step1: !document.getElementById('scanPayStep1').style.display || document.getElementById('scanPayStep1').style.display !== 'none'})",
+    "name": "一键进入付款页",
+    "shot": "05-pay-open.png",
+    "wait": 200
+  }
+]

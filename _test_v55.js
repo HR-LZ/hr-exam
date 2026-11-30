@@ -29,13 +29,15 @@ chk('当前题目上下文读取', /function currentQuestionText\(\)/.test(code)
 chk('各意图回答分支', /intent === 'current'/.test(code) && /intent === 'quiz'/.test(code) && /intent === 'summary'/.test(code));
 
 console.log('\n=== 4. 对话交互 ===');
-chk('流式输出', /function typeOut\(text, bub\)/.test(code) && /setInterval/.test(code));
+// V57 给 typeOut 增加可选完成回调（用于开通按钮），签名不再严格等于 (text, bub)
+chk('流式输出', /function typeOut\(text, bub[^)]*\)/.test(code) && /setInterval/.test(code));
 chk('停止生成', /if \(typy?ing\)?\s*\{?\s*clearInterval\(typeTimer\)/.test(code));
 chk('回车发送', /e\.key\s*===\s*'Enter'\s*&&\s*!e\.shiftKey/.test(code));
 chk('进入应用才显示悬浮球', /getElementById\('mainApp'\)[\s\S]{0,450}fab\.classList\.remove\('hidden'\)/.test(code) && /welcome\.classList\.contains\('hidden'\)/.test(code));
 chk('面板展开时悬浮球保持隐藏', /panelOpen[\s\S]{0,200}fab\.classList\.add\('hidden'\)/.test(code));
 chk('DOMContentLoaded 后初始化', /DOMContentLoaded", initXiaoShua/.test(code));
-chk('暴露测试接口 __xs', /window\.__xs\s*=\s*\{\s*kb\s*:\s*kb/.test(code));
+// V57 起为防题库批量导出，已移除调试钩子
+chk('不暴露调试接口 __xs', !/window\.__xs\s*=/.test(code));
 
 console.log('\n=== 5. 版本日志 ===');
 chk('新增 V55 条目', /<span class="version-tag"[^>]*>V55<\/span>/.test(html) || /V55/.test(html));

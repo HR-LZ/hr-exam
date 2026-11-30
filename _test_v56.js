@@ -25,9 +25,10 @@ chk('五章覆盖-人力资源开发与管理', code.includes('人力资源开�
 chk('stripOptLetter 去字母前缀', /function stripOptLetter/.test(code) && /replace\(\/\^\\s\*\[A-Da-d\]/.test(code));
 chk('judgeAnswer 判定函数', /function judgeAnswer\(text\)/.test(code));
 chk('判定对错文案', /回答正确！/.test(code) && /回答错误。/.test(code));
-chk('只给答案+解析+知识点', /正确答案：' \+ fmtAns\(judged\.ans\)/.test(code) && /解析：' \+ fmtAns\(judged\.explain/.test(code) && /知识点：' \+ judged\.chapter/.test(code));
+chk('只给答案+解析+知识点', /正确答案：' \+ fmtAns\(judged\.ansLabel \|\| judged\.ans\)/.test(code) && /解析：' \+ fmtAns\(judged\.explain/.test(code) && /知识点：' \+ judged\.chapter/.test(code));
 chk('出题状态 quizState', /var quizState = null/.test(code));
-chk('出题显示不带字母', /stripOptLetter\(o\)/.test(code) && /'• ' \+ stripOptLetter/.test(code));
+// V57 起出题恢复 A/B/C/D 前缀（用户反馈修正），判定仍支持字母与选项原文
+chk('出题选项显示字母前缀', /optLetter\(i\) \+ '\. ' \+ stripOptLetter\(o\)/.test(code));
 chk('追问不误判', /为什么\|怎么\|什么是/.test(code));
 chk('判定后提醒深入沟通', /想深入了解这道题或相关知识点/.test(code));
 chk('清空对话重置出题状态', /quizState=null; msgs\.innerHTML/.test(code));
