@@ -1452,6 +1452,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
     <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V52</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">🧹 进入板块账号模块后只显示本板块账号内容，不再出现版本切换模块<br>👤 账号行「记录」改为「用户管理」，点击进入账号详情（账号信息、密码修改、操作记录、客服会话、会员）</div>
+    </div>
+    <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V51</span>
       <div class="version-date">2026-11-30</div>
       <div class="version-desc">🧭 管理后台改为逐级导航：首页只显示模块入口，点击进入独立模块；付款审核、激活请求、客服消息、子管理员各自成页<br>🎯 账号管理按「企业HR三级 / 中级经济师」分入口，点账号进入详情页（账号信息、密码、会员、客服会话、操作记录），细项继续点击进入<br>🔍 搜索与 5 秒轮询保留当前模块层级，不再打断当前操作</div>
@@ -4755,7 +4760,7 @@ let adminViewVersion = 'hrm3';      // 当前进入的板块
 let adminViewPhone = '';            // 当前进入的账号
 function adminGo(view, opts) {
   adminView = view;
-  if (opts && opts.version) adminViewVersion = opts.version;
+  if (opts && opts.version) { adminViewVersion = opts.version; adminMemVersion = opts.version; }  // V52: 进入板块即切换当前管理版本
   if (view === 'accountList' && (!opts || !opts.version)) adminViewVersion = adminMemVersion;
   if (opts && opts.phone) adminViewPhone = opts.phone;
   try { window.scrollTo(0, 0); } catch(e) {}
@@ -4808,7 +4813,7 @@ function adminApplyView(area, memList) {
     messages: ['messages'],
     subadmins: ['subadmins'],
     accounts: ['accountVersions'],
-    accountList: ['accountVersions', 'accountList']
+    accountList: ['accountList']  // V52: 已进入板块，不再显示版本切换模块
   };
   let nav = '';
   const homeCrumb = [{ label: '管理后台', go: 'home' }];
@@ -5155,7 +5160,7 @@ async function renderAdminDashboard() {
       html += '<div class="request-item account-open" data-phone="' + escapeHtml(m.phone) + '" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;cursor:pointer">';
       html += '<div><b>' + escapeHtml(m.phone) + '</b> · ' + escapeHtml(m.name || '会员') + (m.regNo ? ' · 编号 ' + escapeHtml(m.regNo) : '') + ' ' + act + ' ' + tag + '</div>';
       html += '<div style="display:flex;gap:6px">';
-      html += '<button class="btn btn-outline btn-sm mem-logs" data-phone="' + escapeHtml(m.phone) + '" style="color:#0d9488;border-color:#0d9488">📜 记录</button>';
+      html += '<button class="btn btn-outline btn-sm mem-manage" data-phone="' + escapeHtml(m.phone) + '" style="color:#0d9488;border-color:#0d9488;white-space:nowrap">👤 用户管理</button>';
       html += '<button class="btn btn-outline btn-sm mem-pwd" data-phone="' + escapeHtml(m.phone) + '" style="color:#2563eb;border-color:#2563eb">🔑 改密</button>';
       html += '<button class="btn btn-outline btn-sm mem-del" data-phone="' + escapeHtml(m.phone) + '" style="color:#dc2626;border-color:#dc2626">🗑 删除</button>';
       html += '</div></div>';
@@ -5367,8 +5372,11 @@ async function renderAdminDashboard() {
         if (r && r.ok) alert('✅ 密码已更新'); else alert((r && r.error) || '修改失败');
       });
     });
-    document.querySelectorAll('.mem-logs').forEach(function(btn) {
-      btn.addEventListener('click', function() { showAccountLogs(this.getAttribute('data-phone')); });
+    document.querySelectorAll('.mem-manage').forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        adminGo('accountDetail', { version: adminMemVersion, phone: this.getAttribute('data-phone') });
+      });
     });
   }
 

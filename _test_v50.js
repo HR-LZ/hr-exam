@@ -43,7 +43,7 @@ chk('自助重置与管理员改密打点', /logAccount\(db, phone, 'password_re
 chk('发消息与重置申请打点', /logAccount\(db, body\.fromPhone, 'message_send'/.test(code) && /logAccount\(db, body\.fromPhone, 'reset_request'/.test(code));
 chk('会员与付款操作打点', /logAccount\(db, body\.phone, 'membership_activate'/.test(code) && /logAccount\(db, c\.phone, body\.status/.test(code));
 chk('记录查询路由', /path === '\/api\/account-logs'/.test(code) && /logs\.filter\(l => l\.phone === p\)/.test(code));
-chk('管理端记录按钮与弹窗', /class="btn btn-outline btn-sm mem-logs"/.test(html) && /id="accountLogsOverlay"/.test(html) && /async function showAccountLogs\(phone\)/.test(code));
+chk('管理端账号记录入口（V52 改为用户管理进详情）', /class="btn btn-outline btn-sm mem-manage"/.test(html) && /id="accountLogsOverlay"/.test(html) && /async function showAccountLogs\(phone\)/.test(code));
 chk('记录按时间倒序编号展示', /logs\.sort\(\(a, b\) => \(b\.at \|\| 0\) - \(a\.at \|\| 0\)\)/.test(code) && /'\[' \+ \(i \+ 1\) \+ '\] '/.test(code));
 
 console.log('\n=== 5. 版本日志 ===');
