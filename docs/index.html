@@ -1454,6 +1454,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
     <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V54</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">🐛 修复从学习页点顶栏「返回管理后台」后版本栏重新出现：版本栏显隐改为统一函数，管理后台渲染入口同步隐藏</div>
+    </div>
+    <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V53</span>
       <div class="version-date">2026-11-30</div>
       <div class="version-desc">↩️ 管理后台各模块底部新增「返回上一级」按钮，不必滚回顶部<br>🎛 管理界面隐藏顶部版本栏（版本切换移至「切换版本」入口）<br>🔐 已登录用户切换版本后直接带登录状态返回原界面，无需重新点「进入」</div>
@@ -5038,6 +5043,7 @@ async function renderAdminDashboard() {
   document.getElementById('tabBar').classList.add('hidden');
   document.getElementById('siteFooter').classList.add('hidden');
   adminMode = true;
+  syncExamSwitchVisibility();  // V54: 从学习页点「返回管理后台」也必须隐藏版本栏
   updateBadge();
   startAdminPolling();
 
@@ -5606,13 +5612,19 @@ function renderHome() {
   });
 }
 
+// V54: 版本栏显隐统一入口——管理界面隐藏，学习界面显示。
+// 所有进入管理后台的路径都会经过 renderAdminDashboard()，因此这里也要调用，
+// 不能只依赖 render()（点顶栏「返回管理后台」会绕过 render()）。
+function syncExamSwitchVisibility() {
+  const examSwitchEl = document.getElementById('examSwitch');
+  if (examSwitchEl) examSwitchEl.classList.toggle('hidden', !!(isAdmin && adminMode));
+}
+
 function render() {
   try {
     updateTimerBar();
     updateHeaderInfo();
-    // V53: 管理界面不分版本，隐藏顶部版本栏；回到学习界面再显示
-    const examSwitchEl = document.getElementById('examSwitch');
-    if (examSwitchEl) examSwitchEl.classList.toggle('hidden', !!(isAdmin && adminMode));
+    syncExamSwitchVisibility();
     if (isAdmin && adminMode) { renderAdminDashboard(); return; }
     if (!guardMembershipAccess()) return;
     // Show tab bar for non-admin or admin in practice mode
