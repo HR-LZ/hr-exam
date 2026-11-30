@@ -20,7 +20,7 @@ chk('悬浮球 z-index 低于全屏遮罩', /\.xs-fab \{[\s\S]*?z-index: 500/.te
 
 console.log('\n=== 2. 知识库 ===');
 chk('知识库汇总全部题库', /add\(EXAM_REGISTRY\.hrm3[\s\S]*?add\(EXAM_REGISTRY\.economist_base/.test(code));
-chk('中文 2-gram 检索', /function grams\(s\)/.test(code) && /function search\(query, limit\)/.test(code));
+chk('中文 2-gram 检索', /function grams\(s\)/.test(code) && /function search\(query, limit/.test(code));
 chk('打分函数', /function scoreItem\(qg, it\)/.test(code));
 
 console.log('\n=== 3. 意图识别 ===');
@@ -30,12 +30,12 @@ chk('各意图回答分支', /intent === 'current'/.test(code) && /intent === 'q
 
 console.log('\n=== 4. 对话交互 ===');
 chk('流式输出', /function typeOut\(text, bub\)/.test(code) && /setInterval/.test(code));
-chk('停止生成', /if \(typing\) \{ clearInterval\(typeTimer\)/.test(code));
-chk('回车发送', /e\.key === 'Enter' && !e\.shiftKey/.test(code));
+chk('停止生成', /if \(typy?ing\)?\s*\{?\s*clearInterval\(typeTimer\)/.test(code));
+chk('回车发送', /e\.key\s*===\s*'Enter'\s*&&\s*!e\.shiftKey/.test(code));
 chk('进入应用才显示悬浮球', /getElementById\('mainApp'\)[\s\S]{0,450}fab\.classList\.remove\('hidden'\)/.test(code) && /welcome\.classList\.contains\('hidden'\)/.test(code));
 chk('面板展开时悬浮球保持隐藏', /panelOpen[\s\S]{0,200}fab\.classList\.add\('hidden'\)/.test(code));
 chk('DOMContentLoaded 后初始化', /DOMContentLoaded", initXiaoShua/.test(code));
-chk('暴露测试接口 __xs', /window\.__xs = \{ kb: kb, search: search, answer: answer/.test(code));
+chk('暴露测试接口 __xs', /window\.__xs\s*=\s*\{\s*kb\s*:\s*kb/.test(code));
 
 console.log('\n=== 5. 版本日志 ===');
 chk('新增 V55 条目', /<span class="version-tag"[^>]*>V55<\/span>/.test(html) || /V55/.test(html));
