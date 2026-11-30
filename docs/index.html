@@ -310,6 +310,8 @@ body {
 .admin-nav-btn:hover { border-color:var(--primary); background:#f8fafc; }
 .admin-nav-btn .arrow { color:var(--primary); font-size:16px; }
 .admin-back-link { display:inline-block; margin:2px 0 10px; background:none; border:0; color:var(--primary); cursor:pointer; font-size:12px; font-family:inherit; padding:2px 0; }
+.admin-back-bottom { display:block; width:100%; margin:10px 0 0; padding:11px 12px; background:#f8fafc; border:1.5px solid var(--border); border-radius:10px; color:var(--primary); cursor:pointer; font-size:13px; font-family:inherit; font-weight:600; }
+.admin-back-bottom:hover { background:#eff6ff; border-color:var(--primary); }
 /* 管理后台：模块折叠 + 搜索 */
 .admin-search-wrap { margin: 10px 0 14px; }
 .admin-search-wrap input {
@@ -1451,6 +1453,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
     <button class="version-panel-close" id="versionPanelClose" data-page-node-id="Xa1Xz8m9TKbIhDcYL9QmFq">✕</button>
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
+    <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V53</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">↩️ 管理后台各模块底部新增「返回上一级」按钮，不必滚回顶部<br>🎛 管理界面隐藏顶部版本栏（版本切换移至「切换版本」入口）<br>🔐 已登录用户切换版本后直接带登录状态返回原界面，无需重新点「进入」</div>
+    </div>
     <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V52</span>
       <div class="version-date">2026-11-30</div>
@@ -3425,7 +3432,14 @@ function prepareWelcome() {
 (function bindVersionCards() {
   function bind() {
     document.querySelectorAll('#versionCards .version-card').forEach(function(c) {
-      c.addEventListener('click', function() { selectVersion(c.dataset.version); });
+      c.addEventListener('click', function() {
+        selectVersion(c.dataset.version);
+        // V53: 从主界面点「切换版本」进来的已登录用户，选完版本直接带登录态返回原界面
+        if (window._switchVersionFromApp && currentUser) {
+          window._switchVersionFromApp = false;
+          enterApp();
+        }
+      });
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
@@ -4362,7 +4376,9 @@ document.getElementById('backToWelcomeFromLogin').addEventListener('click', func
   showScreen('welcomeScreen');
 });
 // 顶栏「切换版本」：回到欢迎页重新选择版本（登录态共用，会员资格按版本分别判定）
+// V53: 已登录用户选完版本后直接带登录态返回原界面，不再要求重新点「进入管理后台/进入学习」
 document.getElementById('switchVersionBtn').addEventListener('click', function() {
+  window._switchVersionFromApp = !!currentUser;
   document.getElementById('mainApp').classList.add('hidden');
   showScreen('welcomeScreen');
 });
@@ -4947,6 +4963,28 @@ function adminApplyView(area, memList) {
   }
   const searchWrap = area.querySelector('.admin-search-wrap');
   if (searchWrap) searchWrap.classList.toggle('hidden', view !== 'accountList');
+
+  // V53: 每个模块底部加「返回上一级」，不必滚回顶部点面包屑
+  if (view !== 'home') {
+    const backMap = {
+      payments: 'home', requests: 'home', messages: 'home', subadmins: 'home', accounts: 'home',
+      accountList: 'accounts', accountDetail: 'accountList', accountLogs: 'accountDetail'
+    };
+    const target = backMap[view];
+    if (target) {
+      const backBtn = document.createElement('button');
+      backBtn.className = 'admin-back-bottom';
+      backBtn.textContent = '← 返回上一级';
+      backBtn.addEventListener('click', function() {
+        const opts = {};
+        if (target === 'accountList' || target === 'accountDetail') opts.version = adminViewVersion;
+        if (target === 'accountDetail') opts.phone = adminViewPhone;
+        adminGo(target, opts);
+      });
+      const backAnchor = document.getElementById('btnAdminBackToPractice');
+      if (backAnchor && backAnchor.parentNode) backAnchor.parentNode.insertBefore(backBtn, backAnchor);
+    }
+  }
   if (view === 'accountLogs') adminLoadInlineLogs(adminViewPhone);
 }
 let adminOpenModules = {};   // 模块折叠状态，跨 5 秒轮询保留
@@ -5572,6 +5610,9 @@ function render() {
   try {
     updateTimerBar();
     updateHeaderInfo();
+    // V53: 管理界面不分版本，隐藏顶部版本栏；回到学习界面再显示
+    const examSwitchEl = document.getElementById('examSwitch');
+    if (examSwitchEl) examSwitchEl.classList.toggle('hidden', !!(isAdmin && adminMode));
     if (isAdmin && adminMode) { renderAdminDashboard(); return; }
     if (!guardMembershipAccess()) return;
     // Show tab bar for non-admin or admin in practice mode
