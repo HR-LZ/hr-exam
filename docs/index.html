@@ -1077,6 +1077,113 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
 #gdPracticingScreen .btn-ghost { background: transparent; border: none; cursor: pointer; }
 .gd-option { transition: all 0.15s; }
 .gd-option:hover { border-color: var(--primary); background: var(--primary-light); }
+
+/* ===== V55: 小刷 AI 学习助手（常驻悬浮） ===== */
+.xs-fab {
+  position: fixed; right: 14px; bottom: calc(84px + var(--safe-bottom));
+  z-index: 500; width: 58px; height: 58px; border-radius: 50%;
+  background: var(--grad-primary); color: #fff; border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: 0 10px 26px rgba(37,99,235,0.42), inset 0 1px 0 rgba(255,255,255,0.4);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0; font-family: inherit; line-height: 1;
+  transition: transform .18s, box-shadow .18s; animation: xsFloat 3.6s ease-in-out infinite;
+}
+.xs-fab:hover { transform: scale(1.06); box-shadow: 0 14px 34px rgba(37,99,235,0.55); }
+.xs-fab:active { transform: scale(.95); }
+.xs-fab .xs-fab-emoji { font-size: 25px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.2)); }
+.xs-fab .xs-fab-label { font-size: 9px; margin-top: 1px; font-weight: 700; letter-spacing: .5px; }
+.xs-fab .xs-fab-dot {
+  position: absolute; top: -2px; right: -2px; width: 13px; height: 13px; border-radius: 50%;
+  background: #ef4444; border: 2px solid #fff; animation: xsPulse 1.8s ease-in-out infinite;
+}
+@keyframes xsFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes xsPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.5); } 60% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+
+.xs-panel {
+  position: fixed; right: 14px; bottom: calc(84px + var(--safe-bottom));
+  z-index: 600; width: 380px; max-width: calc(100vw - 28px); height: 560px;
+  max-height: calc(100vh - 150px); display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid rgba(255,255,255,0.6); border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(15,23,42,0.28), inset 0 1px 0 rgba(255,255,255,0.7);
+  overflow: hidden; transform-origin: bottom right;
+  animation: xsPanelIn .22s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes xsPanelIn { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+.xs-head {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  background: var(--grad-primary); color: #fff; flex-shrink: 0;
+}
+.xs-head-avatar {
+  width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 23px;
+  border: 1px solid rgba(255,255,255,0.4); flex-shrink: 0;
+}
+.xs-head-info { flex: 1; min-width: 0; }
+.xs-head-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.xs-head-title .xs-online { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+.xs-head-sub { font-size: 11px; opacity: .85; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xs-head-btn {
+  background: rgba(255,255,255,0.16); border: 0; color: #fff; border-radius: 8px;
+  width: 30px; height: 30px; font-size: 15px; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; flex-shrink: 0;
+}
+.xs-head-btn:hover { background: rgba(255,255,255,0.3); }
+.xs-msgs { flex: 1; overflow-y: auto; padding: 14px; background: #f8fafc; overscroll-behavior: contain; }
+.xs-msgs::-webkit-scrollbar { width: 6px; }
+.xs-msgs::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+.xs-msg { display: flex; gap: 8px; margin-bottom: 14px; align-items: flex-start; }
+.xs-msg.user { flex-direction: row-reverse; }
+.xs-avatar {
+  width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0; font-size: 17px;
+  display: flex; align-items: center; justify-content: center;
+}
+.xs-msg.bot .xs-avatar { background: var(--primary-light); }
+.xs-msg.user .xs-avatar { background: var(--accent-soft); }
+.xs-bubble {
+  max-width: calc(100% - 42px); padding: 10px 12px; border-radius: 14px; font-size: 13.5px;
+  line-height: 1.72; color: var(--text); word-break: break-word; white-space: pre-wrap;
+}
+.xs-msg.bot .xs-bubble { background: #fff; border: 1px solid var(--border); border-top-left-radius: 4px; box-shadow: var(--shadow); }
+.xs-msg.user .xs-bubble { background: var(--grad-primary); color: #fff; border-top-right-radius: 4px; }
+.xs-bubble b { color: var(--primary); }
+.xs-msg.user .xs-bubble b { color: #fff; }
+.xs-bubble .xs-ans { display: inline-block; background: var(--success-light); color: var(--success); font-weight: 700; padding: 1px 7px; border-radius: 6px; }
+.xs-bubble hr { border: 0; border-top: 1px dashed var(--border); margin: 9px 0; }
+.xs-bubble .xs-src { font-size: 11px; color: #94a3b8; display: block; margin-top: 8px; font-style: normal; }
+.xs-typing::after { content: ''; display: inline-block; width: 2px; height: 14px; background: var(--primary); vertical-align: -2px; margin-left: 2px; animation: xsBlink .8s step-end infinite; }
+@keyframes xsBlink { 50% { opacity: 0; } }
+.xs-dots { display: inline-flex; gap: 4px; align-items: center; height: 18px; }
+.xs-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); opacity: .5; animation: xsDot 1.2s infinite; }
+.xs-dots i:nth-child(2) { animation-delay: .2s; }
+.xs-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes xsDot { 0%,60%,100% { transform: translateY(0); opacity:.4; } 30% { transform: translateY(-5px); opacity:1; } }
+.xs-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; background: #f8fafc; flex-shrink: 0; }
+.xs-quick-btn {
+  background: #fff; border: 1px solid var(--primary); color: var(--primary); border-radius: 14px;
+  padding: 5px 10px; font-size: 11.5px; cursor: pointer; font-family: inherit; transition: all .15s;
+}
+.xs-quick-btn:hover { background: var(--primary); color: #fff; }
+.xs-input-wrap {
+  display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--border);
+  background: var(--card); flex-shrink: 0;
+}
+.xs-input {
+  flex: 1; min-width: 0; border: 1.5px solid var(--border); border-radius: 12px; padding: 9px 12px;
+  font-size: 15px; font-family: inherit; resize: none; outline: none; background: #fff; color: var(--text);
+  max-height: 84px; line-height: 1.5;
+}
+.xs-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+.xs-send {
+  background: var(--grad-primary); color: #fff; border: 0; border-radius: 12px; padding: 0 14px;
+  height: 38px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  font-family: inherit;
+}
+.xs-send:disabled { opacity: .5; cursor: not-allowed; }
+.xs-stop { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger); }
+@media (max-width: 480px) {
+  .xs-panel { right: 8px; left: 8px; bottom: calc(72px + var(--safe-bottom)); width: auto; max-width: none; height: 62vh; max-height: none; border-radius: 18px; }
+  .xs-fab { right: 12px; bottom: calc(78px + var(--safe-bottom)); width: 54px; height: 54px; }
+}
 </style>
 <script src="https://beacon.cdn.qq.com/sdk/4.5.9/beacon_web.min.js"></script>
 <script>
@@ -1453,6 +1560,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
     <button class="version-panel-close" id="versionPanelClose" data-page-node-id="Xa1Xz8m9TKbIhDcYL9QmFq">✕</button>
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
+    <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V55</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">🤖 新增常驻 AI 学习助手「小刷」，随时点击对话，流式回答<br>📚 支持问当前题目答案、问答案/解析、问知识点、章节要点、出题练习<br>🆓 基于平台题库与教材要点本地检索，免费离线可用</div>
+    </div>
     <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V54</span>
       <div class="version-date">2026-11-30</div>
@@ -7849,6 +7961,321 @@ window.switchTab = function(tabName) {
   _origSwitchTab(tabName);
 };
 
+
+/* ===== V55: 小刷 AI 学习助手 —— 本地知识检索引擎 + 对话交互 ===== */
+function initXiaoShua(){
+  'use strict';
+  var fab = document.getElementById('xsFab');
+  var panel = document.getElementById('xsPanel');
+  var msgs = document.getElementById('xsMsgs');
+  var input = document.getElementById('xsInput');
+  var sendBtn = document.getElementById('xsSendBtn');
+  var quick = document.getElementById('xsQuick');
+  var headSub = document.getElementById('xsHeadSub');
+  if (!fab || !panel || !msgs || !input) return;
+
+  /* ---------- 1. 知识库：汇总平台内全部题库 ---------- */
+  var _kb = null;
+  function buildKB() {
+    var out = [], seen = {};
+    function add(list, exam) {
+      if (!list || !list.length) return;
+      list.forEach(function(q) {
+        if (!q || !q.q) return;
+        var key = exam + '|' + q.q;
+        if (seen[key]) return;
+        seen[key] = 1;
+        out.push({
+          q: String(q.q || ''), opts: q.opts || [], ans: q.ans || '',
+          type: q.type || 'single', explain: q.explain || '',
+          chapter: q.chapter_name || '', scenario: q.scenario || '',
+          exam: exam, subQuestions: q.subQuestions || null
+        });
+      });
+    }
+    try {
+      add(EXAM_REGISTRY.hrm3 && EXAM_REGISTRY.hrm3.choice, '企业HR三级·理论');
+      add(EXAM_REGISTRY.hrm3 && EXAM_REGISTRY.hrm3.caseSource, '企业HR三级·案例');
+      add(EXAM_REGISTRY.hrm3_pro && EXAM_REGISTRY.hrm3_pro.questions, '企业HR三级·技能');
+      add(EXAM_REGISTRY.economist && EXAM_REGISTRY.economist.questions, '中级经济师·人力资源');
+      add(EXAM_REGISTRY.economist && EXAM_REGISTRY.economist.caseSource, '中级经济师·人力资源');
+      add(EXAM_REGISTRY.economist_base && EXAM_REGISTRY.economist_base.questions, '中级经济师·经济基础');
+    } catch (e) {}
+    return out;
+  }
+  function kb() { if (!_kb) _kb = buildKB(); return _kb; }
+
+  /* ---------- 2. 中文 2-gram 检索 ---------- */
+  function grams(s) {
+    s = String(s || '').replace(/[\s，。、；：（）()【】\[\]"'"'？?！!\-—·.,;:'"]/g, '').toLowerCase();
+    var seen = {}, out = [];
+    for (var i = 0; i < s.length - 1; i++) {
+      var t = s.slice(i, i + 2);
+      if (!seen[t]) { seen[t] = 1; out.push(t); }
+    }
+    if (s.length === 1) out.push(s);
+    return out;
+  }
+  function scoreItem(qg, it) {
+    var text = it.q + ' ' + it.chapter + ' ' + (it.opts || []).join(' ') + ' ' + (it.scenario || '');
+    var tset = {}, hit = 0;
+    grams(text).forEach(function(x) { tset[x] = 1; });
+    qg.forEach(function(x) { if (tset[x]) hit++; });
+    var sc = qg.length ? hit / qg.length : 0;
+    if (qg.length >= 2 && it.q.toLowerCase().indexOf(qg[0]) >= 0) sc += 0.05;
+    return sc;
+  }
+  function search(query, limit) {
+    var qg = grams(query), res = [];
+    kb().forEach(function(it) {
+      var s = scoreItem(qg, it);
+      if (s > 0.13) res.push({ it: it, s: s });
+    });
+    res.sort(function(a, b) { return b.s - a.s; });
+    return res.slice(0, limit || 3).map(function(x) { return x.it; });
+  }
+
+  /* ---------- 3. 意图识别 ---------- */
+  function classify(text) {
+    if (/这道题|这题|本题|当前题|这到题|刚才那题|目前正在/.test(text)) return 'current';
+    if (/出.{0,4}题|考我|来一道|随机.{0,2}题|出题|练一题/.test(text)) return 'quiz';
+    if (/要点|重点|考点|知识点|学习.{0,2}点|总结|框架/.test(text)) return 'summary';
+    if (/什么是|是什么|含义|定义|解释|讲讲|说说|区别|比较/.test(text)) return 'concept';
+    if (/答案|选什么|选哪个|正确答案|怎么做|怎么答|求解/.test(text)) return 'answer';
+    return 'general';
+  }
+
+  /* ---------- 4. 上下文：读取当前题目 ---------- */
+  function currentQuestionText() {
+    var nodes = document.querySelectorAll('.q-text');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.offsetParent === null) continue;
+      var t = (n.innerText || n.textContent || '').replace(/^\s*\d+\.\s*/, '').replace(/\(多选\)/g, '').trim();
+      if (t) return t;
+    }
+    return '';
+  }
+  function findExact(qtext) {
+    var q = String(qtext || '').trim();
+    if (!q) return null;
+    var all = kb();
+    for (var i = 0; i < all.length; i++) if (all[i].q === q) return all[i];
+    var key = q.slice(0, 12);
+    for (var j = 0; j < all.length; j++) if (all[j].q.indexOf(key) === 0) return all[j];
+    return null;
+  }
+
+  /* ---------- 5. 回答生成 ---------- */
+  function fmtAns(ans) {
+    var s = String(ans || '').trim();
+    return s.length > 420 ? s.slice(0, 420) + '…（完整内容请到题目解析中查看）' : s;
+  }
+  function fmtQ(it, withAnswer) {
+    var s = '【' + it.exam + (it.chapter ? ' ｜ ' + it.chapter : '') + '】\n' + it.q;
+    if (it.opts && it.opts.length) s += '\n' + it.opts.join('\n');
+    if (withAnswer) {
+      s += '\n\n✅ 答案：' + fmtAns(it.ans);
+      if (it.explain) {
+        var ex = fmtAns(it.explain).replace(/^解析[:：]\s*/, '');
+        s += '\n💡 解析：' + ex;
+      }
+    }
+    return s;
+  }
+  function chapterNames() {
+    var set = {}, out = [];
+    kb().forEach(function(it) { if (it.chapter && !set[it.chapter]) { set[it.chapter] = 1; out.push(it.chapter); } });
+    return out;
+  }
+  function answer(text) {
+    var intent = classify(text);
+
+    if (intent === 'current') {
+      var cq = currentQuestionText();
+      if (!cq) return '我暂时没读到当前题目。你可以把题目内容直接发给我，我来帮你找答案和解析。';
+      var exact = findExact(cq);
+      if (exact) return '这是当前这道题的答案与解析：\n\n' + fmtQ(exact, true);
+      var near = search(cq, 1);
+      if (near.length) return '我在题库里找到一道相近的题（可能就是当前题目）：\n\n' + fmtQ(near[0], true);
+      return '当前题目我先在题库里没匹配到。你可以把完整题干发给我，我再帮你查。';
+    }
+
+    if (intent === 'quiz') {
+      var chapters = chapterNames();
+      var pick = '';
+      for (var i = 0; i < chapters.length; i++) if (text.indexOf(chapters[i]) >= 0) { pick = chapters[i]; break; }
+      var pool = kb().filter(function(it) { return pick ? it.chapter === pick : true; });
+      if (!pool.length) pool = kb();
+      var q = pool[Math.floor(Math.random() * pool.length)];
+      return '来一道题（' + (pick || '随机') + '）：\n\n' + fmtQ(q, false) +
+        '\n\n—— 想好了回复「这道题的答案」，我来揭晓并讲解。';
+    }
+
+    if (intent === 'summary') {
+      var chs = chapterNames();
+      var target = '';
+      for (var k = 0; k < chs.length; k++) if (text.indexOf(chs[k]) >= 0) { target = chs[k]; break; }
+      if (!target) {
+        var v = (typeof currentVersion !== 'undefined') ? currentVersion : 'hrm3';
+        target = v === 'economist' ? '绩效管理' : '劳动经济学';
+      }
+      var list = kb().filter(function(it) { return it.chapter === target; });
+      if (!list.length) return '关于「' + target + '」我暂时没找到对应章节内容，换个章节名试试。';
+      var out = '📚 ' + target + ' · 学习要点\n共收录 ' + list.length + ' 道相关题目，高频考点示例：\n';
+      for (var m = 0; m < Math.min(4, list.length); m++) {
+        out += '\n' + (m + 1) + '. ' + list[m].q;
+        if (list[m].explain) out += '\n   ▸ ' + fmtAns(list[m].explain.slice(0, 90));
+      }
+      out += '\n\n想深入哪一点，直接问我，或回复「出一道' + target + '的题」来练习。';
+      return out;
+    }
+
+    var hits = search(text, 2);
+    if (intent === 'general') {
+      if (!hits.length) {
+        return '你好，我是小刷 🤖\n我能帮你：\n• 问当前题目答案 → 点「这道题的答案」\n• 问答案/解析 → 直接把题目发给我\n• 问知识点/概念 → 如「什么是劳动经济学」\n• 章节学习要点 → 如「绩效管理要点」\n• 出题练习 → 如「出一道薪酬管的题」\n\n知识来自企业人力三级（第四版教材）与中级经济师人力资源教材题库。';
+      }
+    }
+    if (!hits.length) return '这个问题我在题库里没找到直接对应的内容。你可以换个说法，或问我具体章节的学习要点。';
+
+    var head = intent === 'concept' ? '关于这个问题，题库里的相关知识点：\n\n'
+             : intent === 'answer' ? '我找到了相关的题目和答案：\n\n'
+             : '我找到这些相关内容：\n\n';
+    var body = '';
+    hits.forEach(function(h, idx) { body += (idx ? '\n\n────────\n\n' : '') + fmtQ(h, true); });
+    return head + body;
+  }
+
+  /* ---------- 6. 渲染与流式输出 ---------- */
+  function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+  function renderText(t) {
+    var h = esc(t).replace(/\n/g, '<br>');
+    h = h.replace(/(✅ 答案：)([^<]+)/g, '<span class="xs-ans">$1$2</span>');
+    return h;
+  }
+  function addMsg(role, text) {
+    var row = document.createElement('div');
+    row.className = 'xs-msg ' + role;
+    var av = document.createElement('div');
+    av.className = 'xs-avatar';
+    av.textContent = role === 'bot' ? '🤖' : '👤';
+    var bub = document.createElement('div');
+    bub.className = 'xs-bubble';
+    bub.innerHTML = renderText(text);
+    row.appendChild(av); row.appendChild(bub);
+    msgs.appendChild(row);
+    msgs.scrollTop = msgs.scrollHeight;
+    return bub;
+  }
+  var typing = false, typeTimer = null;
+  function typeOut(text, bub) {
+    typing = true;
+    changeSend();
+    bub.classList.add('xs-typing');
+    var i = 0, step = 4;
+    clearInterval(typeTimer);
+    typeTimer = setInterval(function() {
+      i += step;
+      bub.innerHTML = renderText(text.slice(0, i));
+      msgs.scrollTop = msgs.scrollHeight;
+      if (i >= text.length) {
+        clearInterval(typeTimer);
+        bub.innerHTML = renderText(text);
+        bub.classList.remove('xs-typing');
+        typing = false;
+        changeSend();
+      }
+    }, 18);
+  }
+  function changeSend() {
+    if (typing) { sendBtn.textContent = '停止'; sendBtn.classList.add('xs-stop'); }
+    else { sendBtn.textContent = '发送'; sendBtn.classList.remove('xs-stop'); }
+  }
+  function submit(text) {
+    text = String(text || '').trim();
+    if (!text) return;
+    if (typing) { clearInterval(typeTimer); typing = false; changeSend(); return; }
+    addMsg('user', text);
+    input.value = '';
+    var bub = addMsg('bot', '');
+    bub.innerHTML = '<span class="xs-dots"><i></i><i></i><i></i></span>';
+    var ans = answer(text);
+    setTimeout(function() { typeOut(ans, bub); }, 420);
+  }
+
+  /* ---------- 7. 快捷问题 ---------- */
+  function renderQuick() {
+    var qs = ['这道题的答案', '什么是劳动经济学', '绩效管理学习要点', '出一道题'];
+    quick.innerHTML = '';
+    qs.forEach(function(q) {
+      var b = document.createElement('button');
+      b.className = 'xs-quick-btn';
+      b.textContent = q;
+      b.addEventListener('click', function() { submit(q); });
+      quick.appendChild(b);
+    });
+  }
+  function updateHead() {
+    try {
+      headSub.textContent = (typeof currentVersion !== 'undefined' && currentVersion === 'economist')
+        ? 'AI 学习助手 · 中级经济师人力资源'
+        : 'AI 学习助手 · 企业HR三级 / 中级经济师';
+    } catch (e) {}
+  }
+
+  /* ---------- 8. 事件绑定与显隐 ---------- */
+  fab.addEventListener('click', function() {
+    panel.classList.remove('hidden');
+    fab.classList.add('hidden');
+    updateHead();
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+  document.getElementById('xsCloseBtn').addEventListener('click', function() {
+    panel.classList.add('hidden');
+    fab.classList.remove('hidden');
+  });
+  document.getElementById('xsClearBtn').addEventListener('click', function() {
+    if (typing) { clearInterval(typeTimer); typing = false; changeSend(); }
+    msgs.innerHTML = '';
+    addMsg('bot', '对话已清空。有什么想问的，随时找我 🤖');
+  });
+  sendBtn.addEventListener('click', function() { submit(input.value); });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(input.value); }
+  });
+  input.addEventListener('input', function() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 84) + 'px';
+  });
+
+  // 进入应用后常驻显示，退出/欢迎页/登录页隐藏
+  setInterval(function() {
+    try {
+      var main = document.getElementById('mainApp');
+      var welcome = document.getElementById('welcomeScreen');
+      var panelOpen = panel && !panel.classList.contains('hidden');
+      var show = main && !main.classList.contains('hidden') && welcome && welcome.classList.contains('hidden');
+      // 面板展开时保持悬浮球隐藏，避免两者重叠；同时全屏弹窗打开时也收起面板
+      if (show && !panelOpen) { fab.classList.remove('hidden'); }
+      else { fab.classList.add('hidden'); }
+      if (!show) panel.classList.add('hidden');
+    } catch (e) {}
+  }, 500);
+
+  addMsg('bot', '你好，我是小刷 🤖\n你的 AI 学习助手，随时可以问我题目答案、知识点或让我出题。\n知识来自企业人力三级（第四版教材）与中级经济师人力资源教材题库。');
+  renderQuick();
+  updateHead();
+
+  // 暴露给测试与调试
+  window.__xs = { kb: kb, search: search, answer: answer, classify: classify, submit: submit };
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initXiaoShua);
+else initXiaoShua();
 </script>
 
 <!-- ===== GD CHAPTER SELECTION ===== -->
@@ -7907,5 +8334,30 @@ window.switchTab = function(tabName) {
     <div style="flex:1;overflow-y:auto;padding:16px" id="gdPracticeContent" data-page-node-id="DbFd70VCGiG1Q5iq7f0ypW"></div>
   </div>
 </div>
+
+<!-- ===== V55: 小刷 AI 学习助手（常驻悬浮） ===== -->
+<button class="xs-fab hidden" id="xsFab" title="小刷 · AI学习助手" aria-label="小刷 AI学习助手">
+  <span class="xs-fab-emoji">🤖</span>
+  <span class="xs-fab-label">小刷</span>
+</button>
+<div class="xs-panel hidden" id="xsPanel">
+  <div class="xs-head">
+    <div class="xs-head-avatar">🤖</div>
+    <div class="xs-head-info">
+      <div class="xs-head-title">小刷 <span class="xs-online"></span></div>
+      <div class="xs-head-sub" id="xsHeadSub">AI 学习助手 · 企业HR三级 / 中级经济师</div>
+    </div>
+    <button class="xs-head-btn" id="xsClearBtn" title="清空对话">🧹</button>
+    <button class="xs-head-btn" id="xsCloseBtn" title="收起">✕</button>
+  </div>
+  <div class="xs-msgs" id="xsMsgs"></div>
+  <div class="xs-quick" id="xsQuick"></div>
+  <div class="xs-input-wrap">
+    <textarea class="xs-input" id="xsInput" rows="1" placeholder="问小刷：问答案、问知识点、出道题…"></textarea>
+    <button class="xs-send" id="xsSendBtn">发送</button>
+  </div>
+</div>
+
+
 </body>
 </html>
