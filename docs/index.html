@@ -267,12 +267,37 @@ body {
   border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between;
   align-items: center;
 }
-.notif-dropdown-list { max-height: 320px; overflow-y: auto; }
+.notif-dropdown-list { max-height: 360px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #94a3b8 #f1f5f9; }
+.notif-dropdown-list::-webkit-scrollbar { width: 7px; }
+.notif-dropdown-list::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+.notif-dropdown-list::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+.notif-dropdown-list::-webkit-scrollbar-thumb:hover { background: #64748b; }
 .notif-item {
-  padding: 12px 16px; border-bottom: 1px solid #f1f5f9; cursor: default;
+  padding: 12px 16px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
   font-size: 13px; color: #334155; line-height: 1.5;
 }
+.notif-item:hover { background: #f8fafc; }
 .notif-item.unread { background: var(--primary-light); }
+.notif-item.unread:hover { background: #e0e7ff; }
+.notif-meta { font-size: 11px; color: #64748b; margin-top: 3px; }
+.notif-action {
+  display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 6px;
+  background: #2563eb; color: #fff; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+
+/* 管理后台：模块折叠 + 搜索 */
+.admin-search-wrap { margin: 10px 0 14px; }
+.admin-search-wrap input {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 8px;
+  font-size: 13px; font-family: inherit; box-sizing: border-box;
+}
+.admin-module-toggle { cursor: pointer; user-select: none; }
+.admin-module-toggle::before { content: '▸ '; color: var(--primary); }
+.admin-module-toggle.open::before { content: '▾ '; }
+.admin-module-body { padding-top: 6px; }
+.admin-module-body::-webkit-scrollbar { width: 6px; }
+.admin-module-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+.row-seq { color: #94a3b8; font-size: 11px; margin-right: 4px; }
 .notif-item .notif-time {
   font-size: 11px; color: #94a3b8; margin-top: 4px;
 }
@@ -1374,6 +1399,15 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
   </div>
 </div>
 
+<!-- ===== ACCOUNT OPERATION LOG OVERLAY ===== -->
+<div class="full-overlay hidden" id="accountLogsOverlay">
+  <div class="overlay-card" style="max-width:520px;text-align:left;max-height:86vh;overflow-y:auto">
+    <div class="overlay-title" id="accountLogsTitle">📜 操作记录</div>
+    <div id="accountLogsBody" style="margin-top:10px"></div>
+    <button class="btn btn-ghost btn-sm-block" id="closeAccountLogs" style="margin-top:12px">关闭</button>
+  </div>
+</div>
+
 <!-- ===== NOTIFICATION DROPDOWN ===== -->
 <div class="notif-dropdown" id="notifDropdown" data-page-node-id="YZAVnzbBuGf9bBk8ar69wd">
   <div class="notif-dropdown-header" data-page-node-id="nHcBNDO30few3cbcJPNmBn">
@@ -1392,6 +1426,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
     <button class="version-panel-close" id="versionPanelClose" data-page-node-id="Xa1Xz8m9TKbIhDcYL9QmFq">✕</button>
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
+    <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V50</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">💬 消息通知列表每条可直接点击弹出聊天窗口，消息多时右侧有滚动条；已读会话仍保留入口<br>🔑 重置密码申请直接显示匹配账号与编号，并可在通知里一键改密<br>🗂 管理后台模块默认只显示名称，点击展开细项；细项按时间排序编号，顶部支持手机号/编号/昵称/微信号搜索<br>📜 账号保留从注册起的全量操作记录，管理端可查看时间线</div>
+    </div>
     <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V49</span>
       <div class="version-date">2026-11-27</div>
@@ -1779,8 +1818,16 @@ const DB_DEFAULT = {
   payment_claims: [],
   notifications: [],
   messages: [],
-  subadmins: {}           // { phone: { hash, name, createdAt } }  子管理员账号（全局，仅最高权限管理员可管理）
+  subadmins: {},          // { phone: { hash, name, createdAt } }  子管理员账号（全局，仅最高权限管理员可管理）
+  account_logs: []        // { phone, type, detail, at }  账号全量操作记录（注册起）
 };
+
+function logAccount(db, phone, type, detail) {
+  if (!phone) return;
+  if (!Array.isArray(db.account_logs)) db.account_logs = [];
+  db.account_logs.push({ phone: String(phone), type: type, detail: String(detail || ''), at: Date.now() });
+  if (db.account_logs.length > 5000) db.account_logs = db.account_logs.slice(-5000);
+}
 
 // 一次性迁移 + 幂等归一化：
 // 1) 旧版「按版本隔离」的 accounts 合并为一个全局账号池（任意版本注册过即可共用）；
@@ -2138,6 +2185,7 @@ async function giteeRoute(rawPath, method, body) {
         security: { q: q, a: sha256Hex(phone + ':' + secAns) }
       };
       mirrorAccount(db, phone, acc);
+      logAccount(db, phone, 'register', '注册账号，编号 ' + (regNo || '无') + '，昵称 ' + name);
       out = { ok: true, user: { phone: phone, userName: acc.name, role: 'trial', version: apiVersion, registeredAt: now } };
     });
     return R(out);
@@ -2187,6 +2235,7 @@ async function giteeRoute(rawPath, method, body) {
       if (sha256Hex(phone + ':' + answer) !== acc.security.a) { res = { ok: false, error: '密保答案不正确' }; return; }
       acc.hash = sha256Hex(phone + ':' + nw); acc.updatedAt = Date.now();
       mirrorAccount(db, phone, acc);
+      logAccount(db, phone, 'password_reset', '凭密保答案自助重置密码');
       res = { ok: true };
     });
     return R(res);
@@ -2295,6 +2344,7 @@ async function giteeRoute(rawPath, method, body) {
       await dbMutate(db => {
         if (db.subadmins[phone]) { res = { ok: false, error: '该子管理员已存在' }; return; }
         db.subadmins[phone] = { hash: sha256Hex(phone + ':' + pwd), name: body.name || '子管理员', createdAt: Date.now() };
+        logAccount(db, phone, 'subadmin_add', '新增子管理员：' + (body.name || '子管理员'));
         res = { ok: true };
       });
       return R(res);
@@ -2307,6 +2357,7 @@ async function giteeRoute(rawPath, method, body) {
       await dbMutate(db => {
         if (!db.subadmins[phone]) { res = { ok: false, error: '子管理员不存在' }; return; }
         db.subadmins[phone].hash = sha256Hex(phone + ':' + pwd);
+        logAccount(db, phone, 'password_change_admin', '管理员修改子管理员密码');
         res = { ok: true };
       });
       return R(res);
@@ -2316,6 +2367,7 @@ async function giteeRoute(rawPath, method, body) {
       await dbMutate(db => {
         if (!db.subadmins[phone]) { res = { ok: false, error: '子管理员不存在' }; return; }
         delete db.subadmins[phone];
+        logAccount(db, phone, 'subadmin_delete', '删除子管理员');
         res = { ok: true };
       });
       return R(res);
@@ -2357,6 +2409,8 @@ async function giteeRoute(rawPath, method, body) {
           existing.activatedAt = Date.now();
           existing.byAdmin = true;
         }
+        logAccount(db, phone, created ? 'admin_create' : 'membership_activate',
+          created ? '管理员创建账号并开通本板块会员' : '管理员开通/续期本板块会员（365天重新计时）');
         res = { ok: true, created: created };
       });
       return R(res);
@@ -2371,6 +2425,7 @@ async function giteeRoute(rawPath, method, body) {
         if (!acc) { res = { ok: false, error: '账号不存在' }; return; }
         acc.hash = sha256Hex(phone + ':' + pwd);
         mirrorAccount(db, phone, acc);   // 改密全局生效
+        logAccount(db, phone, 'password_change_admin', '管理员直接修改密码（重置密码核实后操作）');
         res = { ok: true };
       });
       return R(res);
@@ -2384,6 +2439,7 @@ async function giteeRoute(rawPath, method, body) {
         }
         // 只取消当前板块会员资格，账号与其它板块会员均保留
         VS.activated_phones = (VS.activated_phones || []).filter(p => p.phone !== phone);
+        logAccount(db, phone, 'membership_revoke', '管理员取消本板块会员资格');
         res = { ok: true };
       });
       return R(res);
@@ -2445,6 +2501,7 @@ async function giteeRoute(rawPath, method, body) {
           createdAt: Date.now(), status: 'pending', code: null
         };
         db.payment_claims.push(claim);
+        logAccount(db, body.phone, 'payment_claim', '提交付款申请，微信号 ' + (body.wechat || '') + '，版本 ' + version);
       });
       return R({ ok: true, claim: claim });
     }
@@ -2457,7 +2514,12 @@ async function giteeRoute(rawPath, method, body) {
       const idx = db.payment_claims.findIndex(c => c.id === claimIdMatch[1]);
       if (idx === -1) { out = { ok: false, error: 'not found' }; return; }
       Object.assign(db.payment_claims[idx], body);
-      out = { ok: true, claim: db.payment_claims[idx] };
+      const c = db.payment_claims[idx];
+      if (body.status === 'approved' || body.status === 'rejected') {
+        logAccount(db, c.phone, body.status === 'approved' ? 'payment_approve' : 'payment_reject',
+          (body.status === 'approved' ? '管理员确认到账并激活' : '管理员拒绝付款申请') + '（' + (c.version || 'hrm3') + '）');
+      }
+      out = { ok: true, claim: c };
     });
     return R(out);
   }
@@ -2471,8 +2533,10 @@ async function giteeRoute(rawPath, method, body) {
         const existing = VS.activated_phones.find(p => p.phone === body.phone);
         if (!existing) {
           VS.activated_phones.push({ phone: body.phone, activatedAt: Date.now() });
+          logAccount(db, body.phone, 'membership_activate', '激活码激活本板块会员（365天）');
         } else if (body.renew) {
           existing.activatedAt = Number(body.activatedAt) > 0 ? Number(body.activatedAt) : Date.now();
+          logAccount(db, body.phone, 'membership_renew', '激活码续期本板块会员（365天重新计时）');
         }
       });
       return R({ ok: true });
@@ -2482,16 +2546,30 @@ async function giteeRoute(rawPath, method, body) {
   // ===== NOTIFICATIONS =====
   if (path === '/api/notifications') {
     if (method === 'GET') {
-      const notifs = (await dbRead()).notifications;
+      const db = await dbRead();
+      const notifs = db.notifications;
       const phone = query.get('phone');
       const isAdmin = query.get('isAdmin');
-      if (isAdmin === 'true') return R(notifs.filter(n => n.targetPhone === 'admin'));
-      if (phone) return R(notifs.filter(n => n.targetPhone === phone));
-      return R(notifs);
+      // 重置密码申请：附带账号与编号核对结果，管理员无需再到后台逐个查找
+      const withMatch = notifs.map(n => {
+        if (n.type !== 'reset_request' || !n.phone) return n;
+        const acc = (db.accounts && db.accounts[n.phone]) || null;
+        return Object.assign({}, n, {
+          accountFound: !!acc,
+          accountName: acc ? (acc.name || '') : '',
+          actualRegNo: acc ? (acc.regNo || '') : '',
+          regNoMatch: !!(acc && n.regNo && acc.regNo === n.regNo)
+        });
+      });
+      if (isAdmin === 'true') return R(withMatch.filter(n => n.targetPhone === 'admin'));
+      if (phone) return R(withMatch.filter(n => n.targetPhone === phone));
+      return R(withMatch);
     }
     if (method === 'POST') {
       await dbMutate(db => {
-        db.notifications.push({ targetPhone: body.targetPhone, type: body.type, message: body.message, read: false, createdAt: Date.now() });
+        const n = { targetPhone: body.targetPhone, type: body.type, message: body.message, read: false, createdAt: Date.now() };
+        if (body.extra && typeof body.extra === 'object') Object.assign(n, body.extra);
+        db.notifications.push(n);
       });
       return R({ ok: true });
     }
@@ -2526,6 +2604,12 @@ async function giteeRoute(rawPath, method, body) {
             fromPhone: body.fromPhone, fromName: body.fromName, toPhone: body.toPhone,
             text: body.text || '', image: validImage, read: false, createdAt: body.createdAt || Date.now()
           });
+          const txt = String(body.text || '');
+          if (txt.indexOf('身份核实申请') >= 0) {
+            logAccount(db, body.fromPhone, 'reset_request', '提交密码重置身份核实申请');
+          } else {
+            logAccount(db, body.fromPhone, 'message_send', '发送客服消息给 ' + (body.toPhone === 'admin' ? '管理员' : '学员'));
+          }
         }
       });
       return R({ ok: true });
@@ -2561,6 +2645,14 @@ async function giteeRoute(rawPath, method, body) {
   }
 
   // ===== HEALTH =====
+  // 账号全量操作记录（管理端按手机号查看）
+  if (path === '/api/account-logs' && method === 'GET') {
+    const db = await dbRead();
+    const logs = Array.isArray(db.account_logs) ? db.account_logs : [];
+    const p = query.get('phone');
+    return R(p ? logs.filter(l => l.phone === p) : logs);
+  }
+
   if (path === '/api/health') return R({ ok: true, time: Date.now(), platform: 'gitee' });
 
   return R({ ok: false, error: 'Not found: ' + path }, 404);
@@ -2995,11 +3087,13 @@ async function getNotificationsFromServer(phone, isAdminFlag) {
   } catch(e) { return null; }
 }
 
-function addNotification(targetPhone, type, message) {
+function addNotification(targetPhone, type, message, extra) {
   const notifs = getNotifications();
-  notifs.push({ targetPhone, type, message, read: false, createdAt: Date.now() });
+  const item = { targetPhone, type, message, read: false, createdAt: Date.now() };
+  if (extra && typeof extra === 'object') Object.assign(item, extra);
+  notifs.push(item);
   localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(notifs));
-  apiPost('/api/notifications', { targetPhone, type, message });
+  apiPost('/api/notifications', { targetPhone, type, message, extra: extra || null });
 }
 
 function getUnreadCount(phone, isAdmin) {
@@ -3789,7 +3883,7 @@ let _fpVerifiedAnswer = null;  // 已验证通过的密保答案（用于第二�
     // 复用客服消息通道（不依赖登录态），发给管理员；编号即身份凭证
     const fromName = '学员' + (regNo ? '·' + regNo : '');
     sendMessage(phone, fromName, 'admin', text);
-    addNotification('admin', 'reset_request', '🔐 ' + fromName + '（' + phone + '）申请重置密码，请核实身份');
+    addNotification('admin', 'reset_request', '🔐 ' + fromName + '（' + phone + '）申请重置密码，请核实身份', { phone: phone, regNo: regNo || '' });
     try { localStorage.setItem(lastKey, String(Date.now())); } catch(e) {}
     rrMsg.className = 'form-msg success';
     rrMsg.textContent = '✓ 申请已发送给管理员。核实身份后管理员会通过客服消息通知你并在后台重置密码，请留意消息。';
@@ -4595,6 +4689,73 @@ function showUserSettings() {
 
 // ===== ADMIN DASHBOARD =====
 let _renderingAdmin = false;
+const ACCOUNT_LOG_LABELS = {
+  register: '注册账号', password_reset: '自助重置密码', password_change_admin: '管理员改密',
+  message_send: '发送客服消息', reset_request: '申请重置密码',
+  membership_activate: '开通会员', membership_renew: '会员续期', membership_revoke: '取消会员',
+  admin_create: '管理员建号', subadmin_add: '新增子管理员', subadmin_delete: '删除子管理员',
+  payment_claim: '提交付款申请', payment_approve: '付款审核通过', payment_reject: '付款被拒'
+};
+async function showAccountLogs(phone) {
+  const ov = document.getElementById('accountLogsOverlay');
+  const body = document.getElementById('accountLogsBody');
+  const title = document.getElementById('accountLogsTitle');
+  if (!ov || !body) return;
+  title.textContent = '📜 操作记录 · ' + phone;
+  body.innerHTML = '<div style="color:#94a3b8;font-size:13px">⏳ 加载中...</div>';
+  ov.classList.remove('hidden');
+  let logs = [];
+  try { const r = await apiGet('/api/account-logs?phone=' + encodeURIComponent(phone)); if (Array.isArray(r)) logs = r; } catch(e) {}
+  logs.sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!logs.length) {
+    body.innerHTML = '<div style="color:#94a3b8;font-size:13px;text-align:center;padding:24px 0">暂无操作记录</div>';
+    return;
+  }
+  body.innerHTML = logs.map((l, i) => {
+    const ds = new Date(l.at || Date.now()).toLocaleString('zh-CN', { hour12: false });
+    return '<div class="request-item" style="padding:9px 10px;margin-bottom:6px;background:#f8fafc;border-radius:8px">'
+      + '<b>[' + (i + 1) + '] ' + escapeHtml(ACCOUNT_LOG_LABELS[l.type] || l.type) + '</b>'
+      + '<div style="font-size:12px;color:#64748b;margin-top:2px">' + escapeHtml(l.detail || '') + '</div>'
+      + '<div class="notif-time">' + ds + '</div></div>';
+  }).join('');
+}
+let adminOpenModules = {};   // 模块折叠状态，跨 5 秒轮询保留
+let adminSearchTerm = '';    // 后台搜索词，跨轮询保留
+
+function adminModuleKey(h4) {
+  return (h4.textContent || '').replace(/\s*\(\d+\)/g, '').replace(/\d+条未读/g, '').replace(/^[▸▾]\s*/, '').trim();
+}
+function parseAdminRowTime(el) {
+  const m = (el.textContent || '').match(/(\d{1,2})\/(\d{1,2})\s+(\d{2}):(\d{2})/);
+  if (!m) return 0;
+  const y = new Date().getFullYear();
+  return new Date(y, Number(m[1]) - 1, Number(m[2]), Number(m[3]), Number(m[4])).getTime();
+}
+function applyAdminSearch() {
+  const area = document.getElementById('contentArea');
+  if (!area) return;
+  const kw = adminSearchTerm.trim().toLowerCase();
+  area.querySelectorAll('.admin-section').forEach(function(sec) {
+    const body = sec.querySelector('.admin-module-body');
+    const h4 = sec.querySelector('.admin-module-toggle');
+    if (!body || !h4) return;
+    let hit = 0;
+    body.querySelectorAll('.request-item, .txn-item').forEach(function(row) {
+      const ok = !kw || (row.textContent || '').toLowerCase().indexOf(kw) >= 0;
+      row.style.display = ok ? '' : 'none';
+      if (ok) hit++;
+    });
+    if (kw) {
+      const open = hit > 0;
+      body.classList.toggle('hidden', !open);
+      h4.classList.toggle('open', open);
+    } else {
+      const open = !!adminOpenModules[adminModuleKey(h4)];
+      body.classList.toggle('hidden', !open);
+      h4.classList.toggle('open', open);
+    }
+  });
+}
 async function renderAdminDashboard() {
   // Re-entry guard: skip if already rendering (prevents DOM chaos from concurrent calls)
   if (_renderingAdmin) return;
@@ -4613,7 +4774,8 @@ async function renderAdminDashboard() {
 
   let html = '<div class="admin-dashboard">';
   html += '<div class="card"><h3 style="margin-bottom:4px">⚙ 管理后台</h3>';
-  html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:16px">管理员 ' + currentUser.userName + '</div>';
+  html += '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">管理员 ' + currentUser.userName + '</div>';
+  html += '<div class="admin-search-wrap"><input type="text" id="adminSearch" placeholder="🔍 搜索手机号 / 注册编号 / 昵称 / 微信号" autocomplete="off"></div>';
 
   // Payment claims (待审核付款)
   const allClaims = getPaymentClaims();
@@ -4767,6 +4929,7 @@ async function renderAdminDashboard() {
       html += '<div class="request-item" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">';
       html += '<div><b>' + escapeHtml(m.phone) + '</b> · ' + escapeHtml(m.name || '会员') + (m.regNo ? ' · 编号 ' + escapeHtml(m.regNo) : '') + ' ' + act + ' ' + tag + '</div>';
       html += '<div style="display:flex;gap:6px">';
+      html += '<button class="btn btn-outline btn-sm mem-logs" data-phone="' + escapeHtml(m.phone) + '" style="color:#0d9488;border-color:#0d9488">📜 记录</button>';
       html += '<button class="btn btn-outline btn-sm mem-pwd" data-phone="' + escapeHtml(m.phone) + '" style="color:#2563eb;border-color:#2563eb">🔑 改密</button>';
       html += '<button class="btn btn-outline btn-sm mem-del" data-phone="' + escapeHtml(m.phone) + '" style="color:#dc2626;border-color:#dc2626">🗑 删除</button>';
       html += '</div></div>';
@@ -4780,11 +4943,51 @@ async function renderAdminDashboard() {
   html += '</div></div>';
 
   // 重渲染前保留账号表单输入，避免管理端 5 秒轮询清空正在输入的内容（含中文输入法组词被打断）
-  var _ACCT_IDS = ['subPhone','subName','subPwd','memPhone','memName','memPwd'];
+  var _ACCT_IDS = ['adminSearch','subPhone','subName','subPwd','memPhone','memName','memPwd'];
   var _acctSaved = { vals:{}, focused:null };
   _ACCT_IDS.forEach(function(id){ var el = document.getElementById(id); if (el){ _acctSaved.vals[id] = el.value; if (document.activeElement === el) _acctSaved.focused = id; } });
   const area = document.getElementById('contentArea');
   area.innerHTML = html;
+
+  // V50: 模块默认只显示名称，点击展开细项；细项按时间排序并编序号
+  area.querySelectorAll('.admin-section').forEach(function(sec) {
+    let h4 = null;
+    for (let i = 0; i < sec.children.length; i++) {
+      if (sec.children[i].tagName === 'H4') { h4 = sec.children[i]; break; }
+    }
+    if (!h4) return;
+    const body = document.createElement('div');
+    body.className = 'admin-module-body';
+    while (h4.nextSibling) body.appendChild(h4.nextSibling);
+    h4.classList.add('admin-module-toggle');
+    sec.insertBefore(body, h4.nextSibling);
+    const key = adminModuleKey(h4);
+    const rows = Array.prototype.slice.call(body.querySelectorAll('.request-item, .txn-item'));
+    rows.sort(function(a, b) { return parseAdminRowTime(b) - parseAdminRowTime(a); });
+    rows.forEach(function(row, i) {
+      if (row.querySelector('.row-seq')) return;
+      const seq = document.createElement('span');
+      seq.className = 'row-seq';
+      seq.textContent = '[' + (i + 1) + '] ';
+      const first = row.firstElementChild;
+      if (first) first.insertBefore(seq, first.firstChild);
+      else row.insertBefore(seq, row.firstChild);
+    });
+    rows.forEach(function(row) { body.appendChild(row); });
+    h4.addEventListener('click', function() {
+      const open = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !open);
+      h4.classList.toggle('open', open);
+      adminOpenModules[key] = open;
+    });
+  });
+  applyAdminSearch();
+  const adminSearch = document.getElementById('adminSearch');
+  if (adminSearch) {
+    adminSearch.value = adminSearchTerm;
+    adminSearch.addEventListener('input', function() { adminSearchTerm = this.value; applyAdminSearch(); });
+  }
+
   // 重渲染后恢复账号表单输入与焦点（聚焦输入框在轮询时已被跳过，此处为其他调用点的兜底恢复）
   _ACCT_IDS.forEach(function(id){
     if (_acctSaved.vals[id]) { var el = document.getElementById(id); if (el) el.value = _acctSaved.vals[id]; }
@@ -4942,6 +5145,9 @@ async function renderAdminDashboard() {
         const r = await apiPut('/api/admin/accounts/' + encodeURIComponent(phone) + '?superPhone=' + ADMIN_PHONE + '&version=' + adminMemVersion, { newPassword: np });
         if (r && r.ok) alert('✅ 密码已更新'); else alert((r && r.error) || '修改失败');
       });
+    });
+    document.querySelectorAll('.mem-logs').forEach(function(btn) {
+      btn.addEventListener('click', function() { showAccountLogs(this.getAttribute('data-phone')); });
     });
   }
 
@@ -6028,31 +6234,27 @@ function showNotifications() {
   const list = document.getElementById('notifList');
   const phone = currentUser ? currentUser.phone : '';
   const allNotifs = getNotifications();
-  
-  // Filter relevant notifications
+
   const relevant = allNotifs.filter(n => {
     if (isAdmin) return n.targetPhone === 'admin';
     return n.targetPhone === phone;
   }).reverse();
 
-  // Get unread customer service messages
+  // 消息会话全部保留（含已读），点开下拉后仍可点击弹出聊天
   let msgItems = [];
   if (isAdmin) {
-    const convos = getConversationsForAdmin();
-    convos.forEach(c => {
-      if (c.unread > 0) {
-        msgItems.push({ type: 'msg', message: '💬 ' + c.lastMsg.fromName + '：' + c.lastMsg.text, createdAt: c.lastMsg.createdAt, userPhone: c.phone });
-      }
+    getConversationsForAdmin().forEach(c => {
+      msgItems.push({ type: 'msg', kind: 'msg', message: '💬 ' + c.lastMsg.fromName + '：' + c.lastMsg.text,
+        createdAt: c.lastMsg.createdAt, userPhone: c.phone, unread: c.unread > 0 });
     });
   } else {
-    const msgs = getConversation(phone).filter(m => m.fromPhone === 'admin' && !m.read);
-    msgs.forEach(m => {
-      msgItems.push({ type: 'msg', message: '💬 客服回复：' + m.text, createdAt: m.createdAt });
+    getConversation(phone).filter(m => m.fromPhone === 'admin' && !m.read).forEach(m => {
+      msgItems.push({ type: 'msg', kind: 'msg', message: '💬 客服回复：' + m.text, createdAt: m.createdAt, unread: true });
     });
   }
 
-  // Combine notifications + messages, sorted by time (newest first)
-  const allItems = [...msgItems, ...relevant.map(n => ({ type: 'notif', ...n }))].sort((a,b) => b.createdAt - a.createdAt);
+  const allItems = [...msgItems, ...relevant.map(n => Object.assign({ kind: 'notif' }, n))]
+    .sort((a, b) => b.createdAt - a.createdAt);
 
   if (allItems.length === 0) {
     list.innerHTML = '<div class="notif-empty">暂无消息通知</div>';
@@ -6060,22 +6262,73 @@ function showNotifications() {
     list.innerHTML = allItems.map(item => {
       const d = new Date(item.createdAt);
       const ds = (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-      return '<div class="notif-item' + (item.read || item.type === 'msg' ? '' : ' unread') + '">' +
-        (item.read || item.type === 'msg' ? '' : '🔵 ') + item.message +
-        '<div class="notif-time">' + ds + '</div></div>';
+      const unread = item.kind === 'msg' ? item.unread : !item.read;
+      const phoneMatch = String(item.message || '').match(/1[3-9]\d{9}/);
+      const target = escapeHtml(item.userPhone || item.phone || (phoneMatch ? phoneMatch[0] : ''));
+      let extra = '';
+      if (item.kind === 'notif' && item.type === 'reset_request' && isAdmin) {
+        const rn = escapeHtml(item.regNo || '未填写');
+        let check = '⚠ 未匹配到账号';
+        if (item.accountFound) check = item.regNoMatch ? '✅ 编号匹配' : '⚠ 编号不一致（实际：' + escapeHtml(item.actualRegNo || '无') + '）';
+        extra = '<div class="notif-meta">账号：' + target + ' · 编号：' + rn + '<br>' + check + '</div>'
+          + '<span class="notif-action" data-act="reset-pwd" data-phone="' + target + '">🔑 修改密码</span>';
+      }
+      return '<div class="notif-item' + (unread ? ' unread' : '') + '" data-phone="' + target + '" data-kind="' + item.kind + '">'
+        + (unread ? '🔵 ' : '') + escapeHtml(item.message || '') + extra
+        + '<div class="notif-time">' + ds + '</div></div>';
     }).join('');
   }
 
-  // Add link to open full chat
   if (msgItems.length > 0) {
     list.innerHTML += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);text-align:center"><a href="javascript:void(0)" id="linkOpenChat" style="font-size:12px;color:var(--primary);text-decoration:none">💬 查看全部消息 →</a></div>';
   }
 
+  // 每条通知可点击打开聊天；重置申请可直接改密
+  list.onclick = function(e) {
+    const act = e.target.closest('.notif-action');
+    if (act) {
+      e.stopPropagation();
+      let box = act.parentNode.querySelector('.reset-pwd-box');
+      if (box) { box.style.display = box.style.display === 'none' ? 'block' : 'none'; return; }
+      box = document.createElement('div');
+      box.className = 'reset-pwd-box';
+      box.style.cssText = 'margin-top:8px;padding:8px;background:#f8fafc;border-radius:8px';
+      box.innerHTML = '<input type="password" class="reset-pwd-input" placeholder="新密码（至少6位）" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;margin-bottom:6px">'
+        + '<button class="btn btn-sm btn-primary reset-pwd-confirm" data-phone="' + escapeHtml(act.getAttribute('data-phone') || '') + '">确定改密</button>';
+      act.parentNode.appendChild(box);
+      box.querySelector('.reset-pwd-input').focus();
+      return;
+    }
+    const confirmBtn = e.target.closest('.reset-pwd-confirm');
+    if (confirmBtn) {
+      e.stopPropagation();
+      const p = confirmBtn.getAttribute('data-phone');
+      const np = (confirmBtn.parentNode.querySelector('.reset-pwd-input').value || '').trim();
+      if (np.length < 6) { alert('新密码至少6位'); return; }
+      confirmBtn.disabled = true; confirmBtn.textContent = '⏳ 处理中...';
+      (async function() {
+        try {
+          const r = await apiPut('/api/admin/accounts/' + encodeURIComponent(p) + '?superPhone=' + encodeURIComponent(ADMIN_PHONE) + '&version=' + encodeURIComponent(adminMemVersion || 'hrm3'), { newPassword: np });
+          if (r && r.ok === false) throw new Error(r.error || '改密失败');
+          alert('✅ 密码已修改，请通知学员使用新密码登录。');
+          dropdown.classList.remove('show');
+          markNotificationsRead(phone, true);
+          updateBadge();
+        } catch (err) { alert('改密失败：' + err.message); confirmBtn.disabled = false; confirmBtn.textContent = '确定改密'; }
+      })();
+      return;
+    }
+    const item = e.target.closest('.notif-item');
+    if (!item) return;
+    const p = item.getAttribute('data-phone');
+    dropdown.classList.remove('show');
+    openChat(isAdmin ? (p || null) : null);
+  };
+
   dropdown.classList.toggle('show');
-  // Mark as read when opening
   if (dropdown.classList.contains('show')) {
     markNotificationsRead(phone, isAdmin);
-    markMessagesRead(phone, isAdmin);
+    // 消息未读保留到真正打开聊天时再清除，否则已读后列表里找不到入口
     updateBadge();
   }
 }
@@ -6110,12 +6363,20 @@ document.getElementById('notifBtn').addEventListener('click', function(e) {
   }
   showNotifications();
 });
+document.getElementById('closeAccountLogs').addEventListener('click', function() {
+  document.getElementById('accountLogsOverlay').classList.add('hidden');
+});
 document.getElementById('btnClearNotifs').addEventListener('click', function(e) {
   e.stopPropagation();
   const phone = currentUser ? currentUser.phone : '';
   markNotificationsRead(phone, isAdmin);
-  markMessagesRead(phone, isAdmin);
-  document.getElementById('notifDropdown').classList.remove('show');
+  // 不再清掉消息未读：已读后列表里的会话仍可点击弹出聊天
+  document.querySelectorAll('#notifList .notif-item.unread').forEach(function(el) {
+    el.classList.remove('unread');
+    if (el.firstChild && el.firstChild.nodeType === 3 && el.firstChild.textContent.indexOf('🔵') >= 0) {
+      el.firstChild.textContent = el.firstChild.textContent.replace('🔵 ', '');
+    }
+  });
   updateBadge();
 });
 
