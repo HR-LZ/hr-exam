@@ -285,6 +285,31 @@ body {
   background: #2563eb; color: #fff; font-size: 11px; font-weight: 600; cursor: pointer;
 }
 
+/* 管理后台：逐级导航（V51） */
+.admin-crumb { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin:4px 0 12px; font-size:12px; color:var(--text-secondary); }
+.admin-crumb button { background:none; border:0; color:var(--primary); cursor:pointer; font-size:12px; font-family:inherit; padding:2px 3px; }
+.admin-crumb button:hover { text-decoration:underline; }
+.admin-crumb .sep { color:#cbd5e1; }
+.admin-crumb .cur { color:var(--text); font-weight:600; }
+.admin-home-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin:8px 0 4px; }
+.admin-home-tile { background:linear-gradient(135deg,#fff,#f8fafc); border:1.5px solid var(--border); border-radius:12px; padding:16px 10px; cursor:pointer; text-align:center; transition:transform .15s,box-shadow .15s,border-color .15s; }
+.admin-home-tile:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(37,99,235,.12); border-color:var(--primary); }
+.admin-home-tile .ico { font-size:26px; line-height:1.2; }
+.admin-home-tile .lbl { font-size:13px; font-weight:600; margin-top:8px; color:var(--text); }
+.admin-home-tile .cnt { font-size:11px; color:var(--text-secondary); margin-top:4px; }
+.admin-home-tile.hrm3 { border-left:4px solid #2563eb; }
+.admin-home-tile.economist { border-left:4px solid #0d9488; }
+.admin-detail-card { background:#fff; border:1.5px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+.admin-detail-card h4 { font-size:14px; font-weight:600; margin-bottom:10px; color:var(--text); }
+.admin-detail-row { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:13px; }
+.admin-detail-row:last-child { border-bottom:0; }
+.admin-detail-row .k { color:var(--text-secondary); flex:0 0 auto; }
+.admin-detail-row .v { text-align:right; word-break:break-all; }
+.admin-detail-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.admin-nav-btn { display:flex; align-items:center; justify-content:space-between; width:100%; padding:12px 14px; margin-bottom:8px; background:#fff; border:1.5px solid var(--border); border-radius:10px; cursor:pointer; font-size:13px; font-family:inherit; color:var(--text); text-align:left; }
+.admin-nav-btn:hover { border-color:var(--primary); background:#f8fafc; }
+.admin-nav-btn .arrow { color:var(--primary); font-size:16px; }
+.admin-back-link { display:inline-block; margin:2px 0 10px; background:none; border:0; color:var(--primary); cursor:pointer; font-size:12px; font-family:inherit; padding:2px 0; }
 /* 管理后台：模块折叠 + 搜索 */
 .admin-search-wrap { margin: 10px 0 14px; }
 .admin-search-wrap input {
@@ -1426,6 +1451,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
     <button class="version-panel-close" id="versionPanelClose" data-page-node-id="Xa1Xz8m9TKbIhDcYL9QmFq">✕</button>
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
+    <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V51</span>
+      <div class="version-date">2026-11-30</div>
+      <div class="version-desc">🧭 管理后台改为逐级导航：首页只显示模块入口，点击进入独立模块；付款审核、激活请求、客服消息、子管理员各自成页<br>🎯 账号管理按「企业HR三级 / 中级经济师」分入口，点账号进入详情页（账号信息、密码、会员、客服会话、操作记录），细项继续点击进入<br>🔍 搜索与 5 秒轮询保留当前模块层级，不再打断当前操作</div>
+    </div>
     <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V50</span>
       <div class="version-date">2026-11-30</div>
@@ -4719,6 +4749,201 @@ async function showAccountLogs(phone) {
       + '<div class="notif-time">' + ds + '</div></div>';
   }).join('');
 }
+// ===== V51: 后台逐级导航（模块入口 → 模块 → 账号 → 细项） =====
+let adminView = 'home';             // home | payments | requests | messages | subadmins | accounts | accountList | accountDetail | accountLogs
+let adminViewVersion = 'hrm3';      // 当前进入的板块
+let adminViewPhone = '';            // 当前进入的账号
+function adminGo(view, opts) {
+  adminView = view;
+  if (opts && opts.version) adminViewVersion = opts.version;
+  if (view === 'accountList' && (!opts || !opts.version)) adminViewVersion = adminMemVersion;
+  if (opts && opts.phone) adminViewPhone = opts.phone;
+  try { window.scrollTo(0, 0); } catch(e) {}
+  renderAdminDashboard();
+}
+function adminCrumbHtml(items) {
+  let h = '<div class="admin-crumb">';
+  items.forEach(function(it, i) {
+    if (i > 0) h += '<span class="sep">›</span>';
+    if (it.go) {
+      h += '<button type="button" data-go="' + it.go + '"';
+      if (it.ver) h += ' data-ver="' + it.ver + '"';
+      if (it.phone) h += ' data-phone="' + escapeHtml(it.phone) + '"';
+      h += '>' + escapeHtml(it.label) + '</button>';
+    } else {
+      h += '<span class="cur">' + escapeHtml(it.label) + '</span>';
+    }
+  });
+  return h + '</div>';
+}
+function adminLoadInlineLogs(phone) {
+  const box = document.getElementById('adminInlineLogs');
+  if (!box) return;
+  box.innerHTML = '<div style="color:#94a3b8;font-size:13px">⏳ 加载中...</div>';
+  (async function() {
+    let logs = [];
+    try { const r = await apiGet('/api/account-logs?phone=' + encodeURIComponent(phone)); if (Array.isArray(r)) logs = r; } catch(e) {}
+    logs.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const cur = document.getElementById('adminInlineLogs');
+    if (!cur) return;
+    if (!logs.length) { cur.innerHTML = '<div class="admin-detail-card" style="text-align:center;color:#94a3b8;font-size:13px">暂无操作记录</div>'; return; }
+    cur.innerHTML = logs.map(function(l, i) {
+      const ds = new Date(l.at || Date.now()).toLocaleString('zh-CN', { hour12: false });
+      return '<div class="admin-detail-card" style="padding:10px 12px;margin-bottom:6px">'
+        + '<div style="font-size:13px;font-weight:600">[' + (i + 1) + '] ' + escapeHtml(ACCOUNT_LOG_LABELS[l.type] || l.type) + '</div>'
+        + (l.detail ? '<div style="font-size:12px;color:#64748b;margin-top:3px">' + escapeHtml(l.detail) + '</div>' : '')
+        + '<div class="notif-time">' + ds + '</div></div>';
+    }).join('');
+  })();
+}
+function adminApplyView(area, memList) {
+  const dash = area.querySelector('.admin-dashboard');
+  if (!dash) return;
+  const secs = Array.prototype.slice.call(area.querySelectorAll('.admin-section'));
+  const view = adminView;
+  const isSuper = currentUser.phone === ADMIN_PHONE;
+  const keepMap = {
+    payments: ['paymentPending', 'paymentHistory', 'transactions'],
+    requests: ['requests'],
+    messages: ['messages'],
+    subadmins: ['subadmins'],
+    accounts: ['accountVersions'],
+    accountList: ['accountVersions', 'accountList']
+  };
+  let nav = '';
+  const homeCrumb = [{ label: '管理后台', go: 'home' }];
+  if (view === 'home') {
+    nav = '';  // 首页标题已是「管理后台」，不再重复面包屑
+    function tile(go, ico, lbl, cnt, cls) {
+      return '<div class="admin-home-tile ' + (cls || '') + '" data-go="' + go + '"><div class="ico">' + ico + '</div><div class="lbl">' + lbl + '</div><div class="cnt">' + (cnt || '') + '</div></div>';
+    }
+    function secCount(key) {
+      const s = secs.filter(function(x) { return x.dataset.sec === key; })[0];
+      const h = s && s.querySelector('h4');
+      const m = h && (h.textContent || '').match(/\((\d+)\)/);
+      return m ? m[1] + ' 项' : '';
+    }
+    nav += '<div class="admin-home-grid">';
+    nav += tile('payments', '💳', '付款审核', secCount('paymentPending'));
+    nav += tile('requests', '🔔', '激活请求', secCount('requests'));
+    nav += tile('messages', '💬', '客服消息', '');
+    if (isSuper) nav += tile('subadmins', '🛡', '子管理员', '');
+    if (isSuper) nav += tile('accounts', '🎯', '账号管理', '2 个板块');
+    nav += '</div>';
+    secs.forEach(function(s) { s.classList.add('hidden'); });
+  } else if (view === 'accountDetail') {
+    const verLabel = (VERSION_LABELS[adminViewVersion] || '');
+    nav = adminCrumbHtml(homeCrumb.concat([
+      { label: '账号管理', go: 'accounts' },
+      { label: verLabel, go: 'accountList', ver: adminViewVersion },
+      { label: adminViewPhone }
+    ]));
+    const m = (memList || []).filter(function(x) { return x.phone === adminViewPhone; })[0] || {};
+    const act = m.activated ? '<span style="color:#16a34a">● 本板块会员已开通</span>' : '<span style="color:#94a3b8">○ 试用账号</span>';
+    nav += '<div class="admin-detail-card"><h4>👤 账号信息</h4>'
+      + '<div class="admin-detail-row"><span class="k">手机号</span><span class="v">' + escapeHtml(adminViewPhone) + '</span></div>'
+      + '<div class="admin-detail-row"><span class="k">昵称</span><span class="v">' + escapeHtml(m.name || '会员') + '</span></div>'
+      + '<div class="admin-detail-row"><span class="k">注册编号</span><span class="v">' + escapeHtml(m.regNo || '—') + '</span></div>'
+      + '<div class="admin-detail-row"><span class="k">所属板块</span><span class="v">' + escapeHtml(verLabel) + '</span></div>'
+      + '<div class="admin-detail-row"><span class="k">会员状态</span><span class="v">' + act + '</span></div>'
+      + '<div class="admin-detail-row"><span class="k">来源</span><span class="v">' + (m.createdBy === 'admin' ? '后台创建' : '自主注册') + '</span></div>'
+      + '</div>';
+    nav += '<button class="admin-nav-btn" data-detail="pwd">🔑 修改密码 <span class="arrow">›</span></button>';
+    nav += '<button class="admin-nav-btn" data-detail="logs">📜 操作记录 <span class="arrow">›</span></button>';
+    nav += '<button class="admin-nav-btn" data-detail="chat">💬 客服会话 <span class="arrow">›</span></button>';
+    nav += '<button class="admin-nav-btn" data-detail="membership">' + (m.activated ? '⛔ 取消本板块会员' : '✅ 开通本板块会员') + ' <span class="arrow">›</span></button>';
+    secs.forEach(function(s) { s.classList.add('hidden'); });
+  } else if (view === 'accounts') {
+    nav = adminCrumbHtml(homeCrumb.concat([{ label: '账号管理' }]));
+    nav += '<div class="admin-home-grid">'
+      + '<div class="admin-home-tile hrm3" data-go="accountList" data-ver="hrm3"><div class="ico">🏢</div><div class="lbl">企业HR三级</div><div class="cnt">点击进入账号管理 ›</div></div>'
+      + '<div class="admin-home-tile economist" data-go="accountList" data-ver="economist"><div class="ico">📈</div><div class="lbl">中级经济师</div><div class="cnt">点击进入账号管理 ›</div></div>'
+      + '</div>'
+      + '<p style="font-size:11px;color:var(--text-secondary);margin-top:6px">账号两个板块通用，会员资格按板块分别开通。</p>';
+    secs.forEach(function(s) { s.classList.add('hidden'); });
+  } else if (view === 'accountLogs') {
+    nav = adminCrumbHtml(homeCrumb.concat([
+      { label: '账号管理', go: 'accounts' },
+      { label: (VERSION_LABELS[adminViewVersion] || ''), go: 'accountList', ver: adminViewVersion },
+      { label: adminViewPhone, go: 'accountDetail', ver: adminViewVersion, phone: adminViewPhone },
+      { label: '操作记录' }
+    ]));
+    nav += '<div id="adminInlineLogs"></div>';
+    secs.forEach(function(s) { s.classList.add('hidden'); });
+  } else {
+    const labels = { payments: '付款审核', requests: '激活请求', messages: '客服消息', subadmins: '子管理员账号管理', accounts: '账号管理', accountList: (VERSION_LABELS[adminViewVersion] || '账号列表') };
+    const crumb = homeCrumb.concat(labels[view] ? [{ label: labels[view] }] : []);
+    if (view === 'accountList') {
+      crumb.splice(1, 0, { label: '账号管理', go: 'accounts' });
+      crumb[crumb.length - 1] = { label: (VERSION_LABELS[adminViewVersion] || '') };
+    }
+    nav = adminCrumbHtml(crumb);
+    const keep = keepMap[view] || [];
+    secs.forEach(function(s) { if (keep.indexOf(s.dataset.sec) < 0) s.classList.add('hidden'); });
+  }
+  const old = dash.querySelector('.admin-nav-layer');
+  if (old) old.parentNode.removeChild(old);
+  const layer = document.createElement('div');
+  layer.className = 'admin-nav-layer';
+  layer.innerHTML = nav;
+  const navAnchor = dash.querySelector('.admin-section');
+  const navParent = navAnchor ? navAnchor.parentNode : (dash.querySelector('.card') || dash);
+  navParent.insertBefore(layer, navAnchor || navParent.firstChild);
+
+  layer.querySelectorAll('button[data-go]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      const g = this.getAttribute('data-go');
+      adminGo(g, { version: this.getAttribute('data-ver') || undefined, phone: this.getAttribute('data-phone') || undefined });
+    });
+  });
+  layer.querySelectorAll('.admin-home-tile[data-go]').forEach(function(t) {
+    t.addEventListener('click', function() { adminGo(this.getAttribute('data-go'), { version: this.getAttribute('data-ver') || adminMemVersion }); });
+  });
+  layer.querySelectorAll('.admin-nav-btn[data-detail]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      const d = this.getAttribute('data-detail');
+      const phone = adminViewPhone;
+      if (d === 'logs') { adminGo('accountLogs', { version: adminViewVersion, phone: phone }); return; }
+      if (d === 'chat') { openChat(phone); return; }
+      if (d === 'pwd') {
+        const np = prompt('为账号 ' + phone + ' 设置新密码（至少6位，两个板块通用）\n（忘记密码的学员核实身份后可在此重置）');
+        if (np === null) return;
+        if (np.length < 6) { alert('密码至少6位'); return; }
+        (async function() {
+          const r = await apiPut('/api/admin/accounts/' + encodeURIComponent(phone) + '?superPhone=' + ADMIN_PHONE + '&version=' + adminViewVersion, { newPassword: np });
+          alert(r && r.ok ? '✅ 密码已更新' : ((r && r.error) || '修改失败'));
+        })();
+        return;
+      }
+      if (d === 'membership') {
+        const m = (memList || []).filter(function(x) { return x.phone === phone; })[0] || {};
+        (async function() {
+          if (m.activated) {
+            if (!confirm('确定取消 ' + phone + ' 在「' + (VERSION_LABELS[adminViewVersion] || '') + '」的会员资格？账号仍可登录，另一板块不受影响。')) return;
+            const r = await apiDelete('/api/admin/accounts/' + encodeURIComponent(phone) + '?superPhone=' + ADMIN_PHONE + '&version=' + adminViewVersion);
+            alert(r && r.ok ? '✅ 已取消本板块会员' : ((r && r.error) || '操作失败'));
+          } else {
+            if (!confirm('确定为 ' + phone + ' 开通「' + (VERSION_LABELS[adminViewVersion] || '') + '」会员（365天）？')) return;
+            const r = await apiPost('/api/admin/accounts?superPhone=' + ADMIN_PHONE + '&version=' + adminViewVersion, { phone: phone, name: m.name || '会员', version: adminViewVersion });
+            alert(r && r.ok ? '✅ 已开通本板块会员' : ((r && r.error) || '操作失败'));
+          }
+          renderAdminDashboard();
+        })();
+      }
+    });
+  });
+  if (view === 'accountList') {
+    area.querySelectorAll('.account-open').forEach(function(row) {
+      row.addEventListener('click', function(e) {
+        if (e.target.closest('button')) return;
+        adminGo('accountDetail', { version: adminViewVersion, phone: this.getAttribute('data-phone') });
+      });
+    });
+  }
+  const searchWrap = area.querySelector('.admin-search-wrap');
+  if (searchWrap) searchWrap.classList.toggle('hidden', view !== 'accountList');
+  if (view === 'accountLogs') adminLoadInlineLogs(adminViewPhone);
+}
 let adminOpenModules = {};   // 模块折叠状态，跨 5 秒轮询保留
 let adminSearchTerm = '';    // 后台搜索词，跨轮询保留
 
@@ -4750,9 +4975,9 @@ function applyAdminSearch() {
       body.classList.toggle('hidden', !open);
       h4.classList.toggle('open', open);
     } else {
-      const open = !!adminOpenModules[adminModuleKey(h4)];
-      body.classList.toggle('hidden', !open);
-      h4.classList.toggle('open', open);
+      // V51: 进入模块后同类信息全部展示，不再折叠
+      body.classList.remove('hidden');
+      h4.classList.remove('open');
     }
   });
 }
@@ -4760,6 +4985,7 @@ async function renderAdminDashboard() {
   // Re-entry guard: skip if already rendering (prevents DOM chaos from concurrent calls)
   if (_renderingAdmin) return;
   _renderingAdmin = true;
+  let viewMemList = [];  // V51: 供账号详情视图使用
   
   document.getElementById('chipRow').classList.add('hidden');
   document.getElementById('modeToggle').classList.add('hidden');
@@ -4783,7 +5009,7 @@ async function renderAdminDashboard() {
   const approvedClaims = allClaims.filter(c => c.status === 'approved');
   const rejectedClaims = allClaims.filter(c => c.status === 'rejected');
 
-  html += '<div class="admin-section"><h4>💳 待审核付款 (' + pendingClaims.length + ')</h4>';
+  html += '<div class="admin-section" data-sec="paymentPending"><h4>💳 待审核付款 (' + pendingClaims.length + ')</h4>';
   if (pendingClaims.length === 0) {
     html += '<p style="font-size:12px;color:#94a3b8">暂无待审核的付款申请</p>';
   } else {
@@ -4805,7 +5031,7 @@ async function renderAdminDashboard() {
   const serverReqs = await getRequestsFromServer();
   const allReqs = serverReqs || getRequests();
   const pendingReqs = allReqs.filter(r => !r.handled);
-  html += '<div class="admin-section"><h4>🔔 激活请求 (' + pendingReqs.length + ')</h4>';
+  html += '<div class="admin-section" data-sec="requests"><h4>🔔 激活请求 (' + pendingReqs.length + ')</h4>';
   if (pendingReqs.length === 0) {
     html += '<p style="font-size:12px;color:#94a3b8">暂无待处理的激活请求</p>';
   } else {
@@ -4829,7 +5055,7 @@ async function renderAdminDashboard() {
 
   // Payment history (已完成/已拒绝)
   if (approvedClaims.length > 0 || rejectedClaims.length > 0) {
-    html += '<div class="admin-section"><h4>📋 付款处理记录</h4>';
+    html += '<div class="admin-section" data-sec="paymentHistory"><h4>📋 付款处理记录</h4>';
     allClaims.slice().reverse().forEach(c => {
       if (c.status === 'pending') return;
       const d = new Date(c.createdAt);
@@ -4846,7 +5072,7 @@ async function renderAdminDashboard() {
   // Old transaction records (for backward compat)
   const transactions = getTransactions();
   if (transactions.length > 0) {
-    html += '<div class="admin-section"><h4>📦 旧版交易记录 (' + transactions.length + ')</h4>';
+    html += '<div class="admin-section" data-sec="transactions"><h4>📦 旧版交易记录 (' + transactions.length + ')</h4>';
     transactions.slice().reverse().forEach(tx => {
       const d = new Date(tx.paidAt);
       const ds = (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -4858,7 +5084,7 @@ async function renderAdminDashboard() {
   // Customer service messages
   const conversations = getConversationsForAdmin();
   const totalUnreadMsgs = conversations.reduce((sum, c) => sum + c.unread, 0);
-  html += '<div class="admin-section"><h4>💬 客服消息';
+  html += '<div class="admin-section" data-sec="messages"><h4>💬 客服消息';
   if (totalUnreadMsgs > 0) html += ' <span style="background:#dc2626;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px">' + totalUnreadMsgs + '条未读</span>';
   html += '</h4>';
   if (conversations.length === 0) {
@@ -4886,7 +5112,7 @@ async function renderAdminDashboard() {
     // 子管理员
     let subList = [];
     try { const r = await apiGet('/api/subadmins?superPhone=' + ADMIN_PHONE); if (r) subList = r; } catch(e) {}
-    html += '<div class="admin-section" style="border-top:2px solid #2563eb;margin-top:8px"><h4>🛡 子管理员账号管理</h4>';
+    html += '<div class="admin-section" data-sec="subadmins" style="border-top:2px solid #2563eb;margin-top:8px"><h4>🛡 子管理员账号管理</h4>';
     html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
     html += '<input type="text" id="subPhone" placeholder="子管理员手机号" style="flex:1;min-width:110px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit">';
     html += '<input type="text" id="subName" placeholder="昵称" style="width:80px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit">';
@@ -4905,16 +5131,16 @@ async function renderAdminDashboard() {
     html += '</div></div>';
 
     // 版本选择：普通账号 / 会员账号按版本分两边，管理账号可管理全部
-    html += '<div class="admin-section" style="border-top:2px solid var(--primary);margin-top:8px"><h4>🎯 账号管理版本（管理员可查看全部）</h4>';
+    html += '<div class="admin-section" data-sec="accountVersions" style="border-top:2px solid var(--primary);margin-top:8px"><h4>🎯 账号管理版本（管理员可查看全部）</h4>';
     html += '<div style="display:flex;gap:8px;margin-bottom:6px">';
     html += '<button class="btn btn-sm adm-ver-btn" data-ver="hrm3" style="flex:1;' + (adminMemVersion === 'hrm3' ? 'background:#2563eb;color:#fff' : 'background:#fff;color:var(--text);border:2px solid var(--border)') + '">🏢 企业HR三级</button>';
     html += '<button class="btn btn-sm adm-ver-btn" data-ver="economist" style="flex:1;' + (adminMemVersion === 'economist' ? 'background:#0d9488;color:#fff' : 'background:#fff;color:var(--text);border:2px solid var(--border)') + '">📈 中级经济师</button>';
     html += '</div><div style="font-size:11px;color:var(--text-secondary)">当前管理：' + (VERSION_LABELS[adminMemVersion] || '') + '　（账号两个板块通用，会员资格按板块分别开通）</div></div>';
 
     // 会员
-    let memList = [];
-    try { const r = await apiGet('/api/admin/accounts?superPhone=' + ADMIN_PHONE + '&version=' + adminMemVersion); if (r) memList = r; } catch(e) {}
-    html += '<div class="admin-section" style="border-top:2px solid var(--primary);margin-top:8px"><h4>👥 ' + (VERSION_LABELS[adminMemVersion] || '') + ' · 账号与会员管理（' + memList.length + '）</h4>';
+    let memList = viewMemList;
+    try { const r = await apiGet('/api/admin/accounts?superPhone=' + ADMIN_PHONE + '&version=' + adminMemVersion); if (r) { memList = r; viewMemList = r; } } catch(e) {}
+    html += '<div class="admin-section" data-sec="accountList" style="border-top:2px solid var(--primary);margin-top:8px"><h4>👥 ' + (VERSION_LABELS[adminMemVersion] || '') + ' · 账号与会员管理（' + memList.length + '）</h4>';
     html += '<div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px">同一手机号可登录两个板块；下方状态仅表示「本板块」是否已开通会员。</div>';
     html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
     html += '<input type="text" id="memPhone" placeholder="会员手机号" style="flex:1;min-width:110px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit">';
@@ -4926,7 +5152,7 @@ async function renderAdminDashboard() {
     else memList.forEach(m => {
       const act = m.activated ? '<span style="color:#16a34a;font-size:11px">●已激活</span>' : '<span style="color:#94a3b8;font-size:11px">○试用</span>';
       const tag = m.createdBy === 'admin' ? '<span style="color:#2563eb;font-size:11px">后台创建</span>' : '';
-      html += '<div class="request-item" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">';
+      html += '<div class="request-item account-open" data-phone="' + escapeHtml(m.phone) + '" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;cursor:pointer">';
       html += '<div><b>' + escapeHtml(m.phone) + '</b> · ' + escapeHtml(m.name || '会员') + (m.regNo ? ' · 编号 ' + escapeHtml(m.regNo) : '') + ' ' + act + ' ' + tag + '</div>';
       html += '<div style="display:flex;gap:6px">';
       html += '<button class="btn btn-outline btn-sm mem-logs" data-phone="' + escapeHtml(m.phone) + '" style="color:#0d9488;border-color:#0d9488">📜 记录</button>';
@@ -4949,7 +5175,7 @@ async function renderAdminDashboard() {
   const area = document.getElementById('contentArea');
   area.innerHTML = html;
 
-  // V50: 模块默认只显示名称，点击展开细项；细项按时间排序并编序号
+  // V51: 模块内同类信息一页展示，细项按时间排序并编序号（折叠交互已改为逐级导航）
   area.querySelectorAll('.admin-section').forEach(function(sec) {
     let h4 = null;
     for (let i = 0; i < sec.children.length; i++) {
@@ -4974,14 +5200,9 @@ async function renderAdminDashboard() {
       else row.insertBefore(seq, row.firstChild);
     });
     rows.forEach(function(row) { body.appendChild(row); });
-    h4.addEventListener('click', function() {
-      const open = body.classList.contains('hidden');
-      body.classList.toggle('hidden', !open);
-      h4.classList.toggle('open', open);
-      adminOpenModules[key] = open;
-    });
   });
   applyAdminSearch();
+  adminApplyView(area, viewMemList);  // V51: 按当前导航层级筛选显示模块
   const adminSearch = document.getElementById('adminSearch');
   if (adminSearch) {
     adminSearch.value = adminSearchTerm;
@@ -5083,7 +5304,7 @@ async function renderAdminDashboard() {
 
   // ===== 账号管理：版本切换 =====
   document.querySelectorAll('.adm-ver-btn').forEach(function(b) {
-    b.addEventListener('click', function() { adminMemVersion = this.dataset.ver; renderAdminDashboard(); });
+    b.addEventListener('click', function() { adminMemVersion = this.dataset.ver; adminGo('accountList', { version: adminMemVersion }); });
   });
 
   // ===== 账号管理：子管理员 / 会员 增删改（仅最高权限管理员界面存在这些按钮）=====
