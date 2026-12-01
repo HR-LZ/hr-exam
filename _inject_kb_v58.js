@@ -1,0 +1,13 @@
+const fs = require('fs');
+const BASE = 'C:/Users/SCKFBLZ/WorkBuddy/2026-07-15-15-54-13/';
+const htmlPath = BASE + 'docs/index.html';
+const { XKB, XDEFS } = JSON.parse(fs.readFileSync(BASE + '_kb_v58_fixed.json', 'utf8'));
+let h = fs.readFileSync(htmlPath, 'utf8');
+const start = h.indexOf('const XKB=');
+const defStart = h.indexOf('const XDEFS=', start);
+const end = h.indexOf('\n', defStart);
+if (start < 0 || defStart < 0 || end < 0) throw new Error('XKB/XDEFS 定位失败');
+const next = 'const XKB=' + JSON.stringify(XKB) + '\nconst XDEFS=' + JSON.stringify(XDEFS);
+h = h.slice(0, start) + next + h.slice(end);
+fs.writeFileSync(htmlPath, h);
+console.log('injected XKB', XKB.length, 'XDEFS', XDEFS.length, 'bytes', next.length);

@@ -1,0 +1,70 @@
+[
+  {
+    "js": "localStorage.setItem('hr_exam_v7_version','hrm3'); localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449302',userName:'校对测试',role:'trial',version:'hrm3'})); localStorage.setItem('hr_exam_v7_xs_chat_13760449302','0'); location.reload();",
+    "wait": 3600
+  },
+  {
+    "js": "apiGet = async function(){return null;}; API_OK=false; enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.getElementById('xsFab').click();",
+    "wait": 400
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='什么是劳动法';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,280), ok: /法律规范的总称/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "劳动法定义纠正",
+    "shot": "01-labor-law.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='什么是大数据';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,300), ok: /1ZB=1024EB/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "大数据量级纠正",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='劳动力供给和劳动力需求的区别';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3000
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,420), ok: /区别/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent) && /①/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "概念对比回答",
+    "shot": "02-compare.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='什么是量子纠缠';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,180), ok: /没找到足够准确的教材依据/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "低置信兜底",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='什么是劳动经济学';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 4500
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,220), ok: /劳动经济学是研究/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "教材问答仍正常",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='出一道题';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 4500
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,240), ok: /A\\. /.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "出题前缀未回退",
+    "wait": 200
+  }
+]
