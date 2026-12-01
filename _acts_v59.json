@@ -1,0 +1,71 @@
+[
+  {
+    "js": "localStorage.removeItem('hr_exam_v8_xs_history_13760449303'); localStorage.setItem('hr_exam_v7_version','hrm3'); localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449303',userName:'归纳测试',role:'trial',version:'hrm3'})); localStorage.setItem('hr_exam_v7_xs_chat_13760449303','0'); location.reload();",
+    "wait": 3600
+  },
+  {
+    "js": "apiGet = async function(){return null;}; API_OK=false; enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.getElementById('xsFab').click();",
+    "wait": 400
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='劳动经济学学习要点';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 4500
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,200), stats: (function(){var t=[...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent;var nums=t.match(/(?:1\\. 劳动经济学的研究对象和研究方法|17\\. 政府行为和劳动力市场)/g)||[];return {chapters:/共 17 个大点/.test(t),items:nums.length,hasPoint:/劳动经济学是研究/.test(t)}})()})",
+    "name": "劳动经济学全部17大点归纳",
+    "shot": "01-summary-chapter.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='全书知识框架';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 4500
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,220), ok: /全书学习要点框架/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent) && /劳动经济学/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent) && /人力资源开发与管理/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "全书5章框架",
+    "shot": "02-summary-book.png",
+    "wait": 200
+  },
+  {
+    "eval": "({stored: (function(){try{var a=JSON.parse(localStorage.getItem('hr_exam_v8_xs_history_13760449303')||'[]');return {n:a.length,roles:a.map(function(x){return x.role}).join(','),last:a.length?a[a.length-1].text.slice(0,40):''}}catch(e){return {err:String(e)}}})()})",
+    "name": "历史已写入localStorage",
+    "wait": 200
+  },
+  {
+    "js": "location.reload();",
+    "wait": 3600
+  },
+  {
+    "js": "apiGet = async function(){return null;}; API_OK=false; enterApp(); document.getElementById('xsFab').click();",
+    "wait": 800
+  },
+  {
+    "eval": "({msgs: [...document.querySelectorAll('#xsMsgs .xs-msg')].map(function(r){return r.classList.contains('bot')?'bot':'user'}).join(','), restored: /全书学习要点框架|劳动经济学学习要点/.test(document.getElementById('xsMsgs').textContent), count: document.querySelectorAll('#xsMsgs .xs-msg').length})",
+    "name": "刷新后历史恢复",
+    "shot": "03-history-restored.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value='出一道题';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 4500
+  },
+  {
+    "eval": "({answer: [...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,240), ok: /A\\. /.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "出题前缀未回退",
+    "wait": 200
+  },
+  {
+    "js": "document.getElementById('xsClearBtn').click();",
+    "wait": 400
+  },
+  {
+    "eval": "({cleared: /对话已清空/.test(document.getElementById('xsMsgs').textContent), stored: (function(){try{var a=JSON.parse(localStorage.getItem('hr_exam_v8_xs_history_13760449303')||'[]');return a.length}catch(e){return -1}})()})",
+    "name": "清空按钮删除历史",
+    "wait": 200
+  }
+]
