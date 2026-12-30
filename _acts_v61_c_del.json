@@ -1,0 +1,64 @@
+[
+  {
+    "js": "localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449307',userName:'管理员',role:'admin',registeredAt:Date.now()})); location.reload();",
+    "wait": 3500
+  },
+  {
+    "js": "window.alert=function(){}; window.confirm=function(){return true;}; window.__mockBank = {}; API_OK=false; apiGet = async function(p){ if(p==='/api/question-bank') return window.__mockBank; return null; }; apiPost = async function(p, b){ if(p==='/api/question-bank'){ var arr=window.__mockBank[b.examId]||[]; var seen={}; arr.forEach(function(q){seen[q.q]=1;}); var added=0; b.questions.forEach(function(q){if(!seen[q.q]){seen[q.q]=1;arr.push(q);added++;}}); window.__mockBank[b.examId]=arr; return {ok:true,added:added,dup:b.questions.length-added}; } return {ok:true}; }; apiDelete = async function(p){ var q=new URLSearchParams(p.split('?')[1]||''); if(p.indexOf('/api/question-bank')===0){ var arr=window.__mockBank[q.get('examId')]||[]; if(q.get('qid')==='ALL'){ window.__mockBank[q.get('examId')]=[]; return {ok:true,removed:arr.length}; } var n=0; window.__mockBank[q.get('examId')]=arr.filter(function(x){ if(String(x.id)===q.get('qid')){n++;return false;} return true; }); return {ok:true,removed:n}; } return {ok:true}; }; apiPut = async function(){ return {ok:true}; }; enterApp();",
+    "wait": 1500
+  },
+  {
+    "eval": "({hasTile: !!document.querySelector('.admin-home-tile[data-go=\"questionBank\"]'), tileText: (document.querySelector('.admin-home-tile[data-go=\"questionBank\"]')||{}).textContent})",
+    "name": "后台首页题库导入入口",
+    "shot": "01-admin-home.png",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\"questionBank\"]').click();",
+    "wait": 600
+  },
+  {
+    "eval": "({crumb: (document.querySelector('.admin-crumb')||{}).textContent, hasFile: !!document.getElementById('xqFile'), hasExam: !!document.getElementById('xqExam'), hasBack: !!document.querySelector('.admin-back-bottom')})",
+    "name": "进入题库导入页",
+    "shot": "02-import-page.png",
+    "wait": 200
+  },
+  {
+    "js": "(function(){var txt='【劳动经济学】\\n1. 资源的有限性又被称为（ ）。\\nA.资源的绝对性\\nB.资源的稀缺性\\nC.资源的无限性\\nD.资源的固定性\\n答案：B\\n解析：资源的有限性也称作资源的稀缺性。\\n\\n2. 下列属于劳动资源特征的有（ ）。\\nA.劳动年龄范围内\\nB.具有劳动能力\\nC.包括全部人口\\nD.可能或实际的劳动能力\\n答案：ABD\\n解析：劳动资源指劳动年龄范围内具有劳动能力的人口总和。\\n\\n3. 简述劳动经济学的研究对象。\\n参考答案：劳动经济学是研究市场经济制度中的劳动力市场现象及劳动力市场运行规律的科学。\\n\\n【绩效管理】\\n4. 绩效考评的基本原则包括哪些？\\nA.公平公正\\nB.公开透明\\nC.主观随意\\nD.定量与定性结合\\n正确答案：ABD\\n说明：应坚持客观、公平、公开原则。'; var dt=new DataTransfer(); dt.items.add(new File([txt],'导入测试.txt',{type:'text/plain'})); document.getElementById('xqFile').files=dt.files; document.getElementById('xqParseBtn').click();})()",
+    "wait": 1200
+  },
+  {
+    "eval": "({preview: (document.getElementById('xqPreview')||{}).textContent.slice(0,260), msg: (document.getElementById('xqMsg')||{}).textContent, importVisible: !document.getElementById('xqImportBtn').classList.contains('hidden')})",
+    "name": "解析预览",
+    "shot": "03-preview.png",
+    "wait": 200
+  },
+  {
+    "js": "document.getElementById('xqImportBtn').click();",
+    "wait": 1200
+  },
+  {
+    "eval": "({msg: (document.getElementById('xqMsg')||{}).textContent, bankCount: (window.__mockBank.hrm3||[]).length, importedList: (document.getElementById('xqImported')||{}).textContent.slice(0,200), regHas: EXAM_REGISTRY.hrm3.questions.some(function(q){return q.source_file==='导入测试.txt';}), allHas: ALL_QUESTIONS.some(function(q){return q.source_file==='导入测试.txt';}), newChapter: EXAM_REGISTRY.hrm3.chapters.some(function(c){return c.name==='绩效管理';})})",
+    "name": "确认导入并合并到题库",
+    "shot": "04-imported.png",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('.xq-del').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({bankCount:(window.__mockBank.hrm3||[]).length, list:(document.getElementById('xqImported')||{}).textContent.slice(0,60)})",
+    "name": "单条删除导入题",
+    "wait": 150
+  },
+  {
+    "js": "document.getElementById('xqClearAll').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({bankCount:(window.__mockBank.hrm3||[]).length, list:(document.getElementById('xqImported')||{}).textContent.slice(0,60)})",
+    "name": "清空本题库导入题",
+    "wait": 150
+  }
+]

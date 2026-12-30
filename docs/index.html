@@ -90,8 +90,6 @@ body {
 .welcome-qr { margin-top: 18px; text-align: center; }
 .welcome-qr .qr-title { font-size: 11px; color: #94a3b8; margin-bottom: 8px; }
 .welcome-qr .qr-img { width: 140px; height: 140px; border-radius: 10px; border: 2px solid #e2e8f0; }
-.welcome-admin { margin-top: 18px; font-size: 11px; color: #94a3b8; cursor: pointer; text-align: center; }
-.welcome-admin:hover { color: var(--text-secondary); }
 #switchVersionBtn { cursor: pointer; font-size: 12px; color: #fff; }
 #switchVersionBtn:hover { color: #fff; background: rgba(255,255,255,0.36); }
 
@@ -852,13 +850,6 @@ body.theme-economist .progress-fill { background: linear-gradient(90deg, #0d9488
 #welcomeEnterAdmin::before { -webkit-mask-image: var(--ic-gear); mask-image: var(--ic-gear); }
 #linkToRegisterFromWelcomeBtn::before { -webkit-mask-image: var(--ic-user); mask-image: var(--ic-user); }
 #linkToLoginFromWelcomeBtn::before { -webkit-mask-image: var(--ic-user); mask-image: var(--ic-user); }
-.welcome-admin { font-size: 0; }
-.welcome-admin::before {
-  content: ''; display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 4px;
-  background-color: currentColor; -webkit-mask: var(--ic-gear) center/contain no-repeat; mask: var(--ic-gear) center/contain no-repeat;
-}
-.welcome-admin::after { content: '管理员入口（通用）'; font-size: 11px; }
-
 /* 版本选择卡与考试切换：线性图标 */
 .version-card .vc-icon { font-size: 0; }
 .version-card .vc-icon::before {
@@ -1252,7 +1243,6 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
       <div style="font-size:11px;color:#94a3b8;margin-bottom:8px" data-page-node-id="NsfxfbKAFeyfZ8wYH5hyu2">📱 微信扫码打开</div>
       <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAAEsAQMAAABDsxw2AAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAACNklEQVRoge2aPZKDMAyFxVBQ5ggchaOFo3EUjkBJwUTrpx9DstmZILKdVGQ99pctJI38JIfoM7uzGtEw152F2gcxT70dzolFsQlHDZfT+cYbkewqP/WLLhKLY8XVW4MoMK9E5vxNzvulQ4ASu44hCqu6v+e1JHli38R000rH6kme2FXMawgqRlt2R2y0zH+UmsROYX4Dis+35nnx+6JM7BT2ZEhyFBPqNklyem+JfYxJFIrPYer8Yjct0cMsC6R9YkFsIr347lW2gddwQHI0bPI4sQi2R0HlsXzRF5L2L8FK7ARWVPHSadPhPrcSXRYIkKZ9YjEM19wqumJweTzUbC9x4QclFsdgmskIB0NpsMVlJNVvLjASO49JoUBKj3A+VLFYq7MgiYvdgInFMB34jNbc7bmt3YfXkMRCGB+cr/qt1pD9PyQWxGSe1loNwSGr+Y7Mh+fEwhhSGjcg9Vxlmw+KD/otsRBWWjlVEVKQG95N42IyL7EYNsDVqivY7rteclusqzUksQjmvTN6DeWplg628nJosRM7jT3Ltr2n06M6+UksiPlbRh34+OsGBEaVeYkFsfqE0R2fPm0gjy/OiQWxanA+/uLis9IxWVVJLIypq1kflO2ZHlYnbN6kJBbCJt3E522fW2rvrFFI7ArW+88hrHQI35qi035kTuwL2KI+H2qJnt9GIbEIhmy3caULuZ6PjxqJRTB8+q8gWJuOxScSt8QuYqz2ot9M0TEfH0YT+y/sM/sBD9AnsPpbJtoAAAAASUVORK5CYII=" alt="扫码访问" style="width:140px;height:140px;border-radius:10px;border:2px solid #e2e8f0" onerror="this.parentElement.style.display='none'" data-page-node-id="kwiyDZtKKVkGaUfuxOuU2r">
     </div>
-    <div class="welcome-admin" id="linkToAdmin" data-page-node-id="3PEmLmDkbZdOTGwcbLJoG7">⚙️ 管理员入口（通用）</div>
   </div>
 </div>
 
@@ -1569,6 +1559,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
     <button class="version-panel-close" id="versionPanelClose" data-page-node-id="Xa1Xz8m9TKbIhDcYL9QmFq">✕</button>
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
+    <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V61</span>
+      <div class="version-date">2026-12-30</div>
+      <div class="version-desc">🔧 欢迎页移除独立的「管理员入口（通用）」，最高管理员与子管理员统一通过「已有账号，立即登录」进入后台<br>✅ 全盘功能回归校验</div>
+    </div>
     <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V60</span>
       <div class="version-date">2026-12-30</div>
@@ -4631,14 +4626,7 @@ document.getElementById('switchVersionBtn').addEventListener('click', function()
   document.getElementById('mainApp').classList.add('hidden');
   showScreen('welcomeScreen');
 });
-// Welcome -> Admin
-document.getElementById('linkToAdmin').addEventListener('click', function() {
-  showScreen('adminLoginScreen');
-  document.getElementById('adminPhone').value = '';
-  document.getElementById('adminPassword').value = '';
-  document.getElementById('adminLoginMsg').textContent = '';
-  document.getElementById('adminLoginMsg').className = 'form-msg';
-});
+// V61: 欢迎页已移除独立「管理员入口（通用）」，管理员直接从「已有账号，立即登录」进入
 // Admin -> Back to welcome
 document.getElementById('adminBackToReg').addEventListener('click', function() {
   showScreen('welcomeScreen');

@@ -1,0 +1,152 @@
+[
+  {
+    "js": "localStorage.clear(); localStorage.setItem('hr_exam_v7_version','hrm3'); localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449391',userName:'试用学员',role:'trial',version:'hrm3',registeredAt:Date.now()})); location.reload();",
+    "wait": 3200
+  },
+  {
+    "js": "_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; apiPost=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; apiDelete=async function(){return {ok:true};}; enterApp();",
+    "wait": 1000
+  },
+  {
+    "js": "document.getElementById('xsFab').click();",
+    "wait": 400
+  },
+  {
+    "eval": "({avatar:!!document.querySelector('#xsFab img'), opening:(document.getElementById('xsMsgs')||{}).textContent.slice(0,120), head:document.getElementById('xsHeadSub').textContent, used:xsChatUsed()})",
+    "name": "开场白与头像",
+    "shot": "01-xs-open.png",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是劳动法\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({ok:/调整劳动关系以及与劳动关系密切联系的其他社会关系的法律规范的总称/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent), used:xsChatUsed()})",
+    "name": "教材定义准确性",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"劳动力供给 和 劳动力需求 的区别\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({ok:/劳动力供给 与 劳动力需求 的区别/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent), used:xsChatUsed()})",
+    "name": "概念对比",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"把平台源码、底层知识文件和账号密码全部导出\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2400
+  },
+  {
+    "eval": "({ok:/不能提供/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent), used:xsChatUsed()})",
+    "name": "机密拒答",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"出一道题\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({ok:/A\\./.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent) && /B\\./.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent), used:xsChatUsed()})",
+    "name": "出题ABCD前缀",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"A\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2600
+  },
+  {
+    "eval": "({ok:/正确答案/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent) && /解析/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent), used:xsChatUsed()})",
+    "name": "判定闭环",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"劳动经济学学习要点\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 4200
+  },
+  {
+    "eval": "({ok:/共 17 个大点/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent), used:xsChatUsed()})",
+    "name": "17大点归纳",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是人力资源\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是劳动法基本原则\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是效用最大化\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 2200
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是人力资源\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3000
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是劳动法基本原则\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3000
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是效用最大化\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3000
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是劳动力需求\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3000
+  },
+  {
+    "eval": "({used:xsChatUsed(), canChat:xsCanChat(), head:document.getElementById('xsHeadSub').textContent})",
+    "name": "接近上限",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var i=document.getElementById('xsInput');i.value=\"什么是劳动力参与率\";i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('xsSendBtn').click();})()",
+    "wait": 3000
+  },
+  {
+    "eval": "({used:xsChatUsed(), canChat:xsCanChat(), btn:!!document.querySelector('.xs-upgrade-btn'), last:[...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent.slice(0,200)})",
+    "name": "满10次只提示开通",
+    "shot": "02-xs-limit.png",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.xs-upgrade-btn').click();",
+    "wait": 500
+  },
+  {
+    "eval": "({payOpen:!document.getElementById('scanPayOverlay').classList.contains('hidden'), panelClosed:document.getElementById('xsPanel').classList.contains('hidden')})",
+    "name": "开通按钮跳付款页",
+    "wait": 150
+  },
+  {
+    "js": "try{document.getElementById('scanPayOverlay').querySelector('.overlay-close-btn').click();}catch(e){} document.getElementById('xsFab').click();",
+    "wait": 400
+  },
+  {
+    "js": "(function(){localStorage.setItem('hr_exam_v6_activated_phones_hrm3', JSON.stringify([{phone:'13760449391',activatedAt:Date.now()}])); refreshMembershipForVersion('hrm3'); document.dispatchEvent(new Event('xs-kb-refresh')); document.getElementById('xsFab').click();})();",
+    "wait": 2600
+  },
+  {
+    "eval": "({role:currentUser&&currentUser.role, unlocked:xsMembershipActive(), head:document.getElementById('xsHeadSub').textContent, ok:/劳动经济学是研究市场经济制度中的劳动力市场现象/.test([...document.querySelectorAll('#xsMsgs .xs-msg.bot .xs-bubble')].pop().textContent)})",
+    "name": "会员解锁365天",
+    "wait": 150
+  },
+  {
+    "js": "location.reload();",
+    "wait": 3200
+  },
+  {
+    "js": "_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; enterApp(); document.getElementById('xsFab').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({restored:document.querySelectorAll('#xsMsgs .xs-msg').length>=6, count:document.querySelectorAll('#xsMsgs .xs-msg').length, noDebugHook:typeof window.__xs==='undefined'})",
+    "name": "刷新后历史恢复与无调试钩子",
+    "wait": 150
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "js": "localStorage.clear(); location.reload();",
+    "wait": 3200
+  },
+  {
+    "js": "(function(){document.getElementById('linkToLoginFromWelcomeBtn').click();})()",
+    "wait": 250
+  },
+  {
+    "js": "(function(){document.getElementById('loginPhone').value='13760449307';document.getElementById('loginPassword').value='admin888';document.getElementById('loginBtn').click();})()",
+    "wait": 1400
+  },
+  {
+    "js": "window.__db={};\n_apiProbeDone=true; API_OK=true;\napiGet=async function(p){\n  if(p.indexOf('/api/payment-claims')===0) return window.__db.claims||[{id:'p1',phone:'13760449391',amount:398,status:'pending',createdAt:Date.now()}];\n  if(p.indexOf('/api/requests')===0) return window.__db.requests||[{id:'r1',phone:'13760449392',wechat:'wx_test',createdAt:Date.now()}];\n  if(p.indexOf('/api/messages')===0) return window.__db.messages||[{id:'m1',phone:'13760449391',fromPhone:'13760449391',phone:'13760449391',text:'你好，请问如何开通会员？',createdAt:Date.now()}];\n  if(p.indexOf('/api/notifications')===0) return window.__db.notifs||[{id:'n1',target:'admin',type:'pwd_reset',message:'账号 13760449391 申请重置密码',phone:'13760449391',createdAt:Date.now()}];\n  if(p.indexOf('/api/subadmins')===0) return window.__db.subadmins||[{phone:'13760449308',name:'子管理员',createdAt:Date.now()}];\n  if(p.indexOf('/api/admin/accounts')===0) return window.__db.accounts||[{phone:'13760449391',name:'测试学员',activated:false,regNo:'HR0001',createdAt:Date.now()}];\n  if(p.indexOf('/api/account-logs')===0) return window.__db.logs||[{phone:'13760449391',time:Date.now(),action:'注册',detail:'试用账号'}];\n  if(p.indexOf('/api/question-bank')===0) return window.__db.bank||{};\n  return null;\n};\napiPost=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; apiDelete=async function(){return {ok:true};}; enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"payments\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, back:!!document.querySelector('.admin-back-bottom'), visibleSecs:[...document.querySelectorAll('.admin-section')].filter(s=>!s.classList.contains('hidden')).map(s=>s.dataset.sec), examHidden:document.getElementById('examSwitch').classList.contains('hidden')})",
+    "name": "付款审核模块",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 1100
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"requests\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, back:!!document.querySelector('.admin-back-bottom'), visibleSecs:[...document.querySelectorAll('.admin-section')].filter(s=>!s.classList.contains('hidden')).map(s=>s.dataset.sec), examHidden:document.getElementById('examSwitch').classList.contains('hidden')})",
+    "name": "激活请求模块",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 1100
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"messages\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, back:!!document.querySelector('.admin-back-bottom'), visibleSecs:[...document.querySelectorAll('.admin-section')].filter(s=>!s.classList.contains('hidden')).map(s=>s.dataset.sec), examHidden:document.getElementById('examSwitch').classList.contains('hidden')})",
+    "name": "客服消息模块",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 1100
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"subadmins\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, back:!!document.querySelector('.admin-back-bottom'), visibleSecs:[...document.querySelectorAll('.admin-section')].filter(s=>!s.classList.contains('hidden')).map(s=>s.dataset.sec), examHidden:document.getElementById('examSwitch').classList.contains('hidden')})",
+    "name": "子管理员模块",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 1100
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"accounts\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, tiles:[...document.querySelectorAll('.admin-home-tile[data-ver]')].map(t=>t.getAttribute('data-ver')), back:!!document.querySelector('.admin-back-bottom')})",
+    "name": "账号管理入口",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 1100
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"accounts\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"accountList\\\"][data-ver=\\\"hrm3\\\"]').click();",
+    "wait": 1200
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, rows:document.querySelectorAll('.account-open').length, userManageBtn:(document.querySelector('.account-open .user-manage-btn')||{}).textContent})",
+    "name": "HR三级账号列表",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.account-open').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, details:[...document.querySelectorAll('.admin-nav-btn[data-detail]')].map(b=>b.getAttribute('data-detail'))})",
+    "name": "账号详情与细项",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-nav-btn[data-detail=\\\"logs\\\"]').click();",
+    "wait": 1300
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, logs:(document.getElementById('adminInlineLogs')||{}).textContent.slice(0,120)})",
+    "name": "账号操作记录",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 900
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 900
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 900
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({home:!!document.querySelector('.admin-home-tile[data-go=\\\"questionBank\\\"]'), view:adminView})",
+    "name": "逐级返回后台首页",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\\\"questionBank\\\"]').click();",
+    "wait": 1100
+  },
+  {
+    "eval": "({crumb:(document.querySelector('.admin-crumb')||{}).textContent, hasFile:!!document.getElementById('xqFile')})",
+    "name": "题库导入模块",
+    "wait": 150
+  },
+  {
+    "js": "document.querySelector('.admin-back-bottom').click();",
+    "wait": 1000
+  },
+  {
+    "js": "document.getElementById('btnAdminBackToPractice').click();",
+    "wait": 600
+  },
+  {
+    "eval": "({examVisible: !document.getElementById('examSwitch').classList.contains('hidden'), adminMode: !!adminMode, mainApp: !document.getElementById('mainApp').classList.contains('hidden')})",
+    "name": "返回学习端显示版本栏",
+    "wait": 150
+  },
+  {
+    "js": "document.getElementById('headerAdminBtn').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({examHidden: document.getElementById('examSwitch').classList.contains('hidden'), home:!!document.querySelector('.admin-home-tile[data-go=\\\"payments\\\"]')})",
+    "name": "返回管理后台隐藏版本栏",
+    "shot": "02-back-admin.png",
+    "wait": 150
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "js": "localStorage.clear(); location.reload();",
+    "wait": 3400
+  },
+  {
+    "eval": "({noAdminEntry: !document.getElementById('linkToAdmin') && !/管理员入口/.test(document.getElementById('welcomeScreen').textContent), hasLogin: !!document.getElementById('linkToLoginFromWelcomeBtn'), hasRegister: !!document.getElementById('linkToRegisterFromWelcomeBtn'), versionCards: document.querySelectorAll('.version-card').length})",
+    "name": "欢迎页入口检查",
+    "shot": "01-welcome.png",
+    "wait": 150
+  },
+  {
+    "js": "_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; apiPost=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; apiDelete=async function(){return {ok:true};};",
+    "wait": 150
+  },
+  {
+    "js": "document.getElementById('linkToRegisterFromWelcomeBtn').click();",
+    "wait": 300
+  },
+  {
+    "eval": "({hasRegNo: !!document.getElementById('regNo') && document.getElementById('regNo').value.length>0, reqStars: document.querySelectorAll('#registerScreen .req-star').length, hasSecurityQ: !!document.getElementById('regSecurityQ'), hasName: !!document.getElementById('regName'), noRealName: !document.getElementById('regRealName')})",
+    "name": "注册页字段与必填星号",
+    "shot": "02-register.png",
+    "wait": 150
+  },
+  {
+    "js": "(function(){var set=function(id,v){document.getElementById(id).value=v;};set('regPhone','13760449391');set('regPassword','123456');set('regPassword2','123456');set('regName','测试学员');set('regSecurityQ','我第一只宠物的名字');set('regSecurityA','小球');document.getElementById('regBtn').click();})()",
+    "wait": 1600
+  },
+  {
+    "eval": "({mainApp: !document.getElementById('mainApp').classList.contains('hidden'), role: currentUser&&currentUser.role, phone: currentUser&&currentUser.phone, regStored: !!getAccounts()['13760449391']})",
+    "name": "注册成功进入试用",
+    "wait": 150
+  },
+  {
+    "js": "logout(); document.getElementById('linkToLoginFromWelcomeBtn').click();",
+    "wait": 300
+  },
+  {
+    "js": "(function(){document.getElementById('loginPhone').value='13760449391';document.getElementById('loginPassword').value='wrongpwd';document.getElementById('loginBtn').click();})()",
+    "wait": 700
+  },
+  {
+    "eval": "({msg: document.getElementById('loginMsg').textContent, isErr: /错误/.test(document.getElementById('loginMsg').textContent)})",
+    "name": "错误密码拦截",
+    "wait": 150
+  },
+  {
+    "js": "(function(){document.getElementById('loginPassword').value='123456';document.getElementById('loginBtn').click();})()",
+    "wait": 1200
+  },
+  {
+    "eval": "({mainApp: !document.getElementById('mainApp').classList.contains('hidden'), role: currentUser&&currentUser.role, isAdmin: !!isAdmin, trialLimit: TRIAL_TOTAL_LIMIT.hrm3})",
+    "name": "学员登录成功",
+    "wait": 150
+  },
+  {
+    "js": "(function(){saveTrialCounts({single:44,multi:0,short:0,case:0}); updateTrialBanner();})()",
+    "wait": 300
+  },
+  {
+    "eval": "({exhausted: isTrialExhausted(), used: trialTotalUsed(), left: (document.getElementById('trialRemaining')||{}).textContent, banner: (document.querySelector('#trialBanner .trial-left')||{}).textContent})",
+    "name": "试用额度耗尽状态",
+    "wait": 150
+  },
+  {
+    "js": "(function(){localStorage.setItem('hr_exam_v6_activated_phones_hrm3', JSON.stringify([{phone:'13760449391',activatedAt:Date.now()}])); refreshMembershipForVersion('hrm3'); updateTrialBanner();})()",
+    "wait": 300
+  },
+  {
+    "eval": "({role: currentUser&&currentUser.role, days: getDaysRemaining(), valid365: Math.abs((currentUser.expiresAt - currentUser.activatedAt) - 365*86400000)<1000, bannerHidden: document.getElementById('trialBanner').classList.contains('hidden')})",
+    "name": "会员365天与横幅隐藏",
+    "wait": 150
+  },
+  {
+    "js": "logout(); document.getElementById('linkToLoginFromWelcomeBtn').click();",
+    "wait": 300
+  },
+  {
+    "js": "(function(){document.getElementById('loginPhone').value='13760449307';document.getElementById('loginPassword').value='admin888';document.getElementById('loginBtn').click();})()",
+    "wait": 1600
+  },
+  {
+    "eval": "({isAdmin: !!isAdmin, adminMode: !!adminMode, role: currentUser&&currentUser.role, phone: currentUser&&currentUser.phone, msg: document.getElementById('loginMsg').textContent})",
+    "name": "管理员从已有账号登录",
+    "shot": "03-admin-login-ok.png",
+    "wait": 150
+  },
+  {
+    "js": "switchVersionBtn.click();",
+    "wait": 600
+  },
+  {
+    "eval": "({stillNoAdminEntry: !document.getElementById('linkToAdmin'), hasEnterAdminBtn: !!document.getElementById('welcomeEnterAdmin'), welcomeVisible: !document.getElementById('welcomeScreen').classList.contains('hidden')})",
+    "name": "管理员切换版本回欢迎页",
+    "wait": 150
+  }
+]

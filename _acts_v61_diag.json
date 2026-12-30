@@ -1,0 +1,7 @@
+[
+ {"js":"localStorage.clear(); localStorage.setItem('hr_exam_v7_version','hrm3'); localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449391',userName:'试用学员',role:'trial',version:'hrm3',registeredAt:Date.now()})); location.reload();","wait":3200},
+ {"js":"_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; enterApp(); document.getElementById('xsFab').click();","wait":900},
+ {"eval":"({role:currentUser.role, ver:getVersion(), active:xsMembershipActive(), used:xsChatUsed(), head:document.getElementById('xsHeadSub').textContent})","name":"解锁前","wait":150},
+ {"js":"(function(){localStorage.setItem('hr_exam_v6_activated_phones_hrm3', JSON.stringify([{phone:'13760449391',activatedAt:Date.now()}])); refreshMembershipForVersion('hrm3'); document.dispatchEvent(new Event('xs-kb-refresh')); updateHead();})();","wait":400},
+ {"eval":"({role:currentUser.role, expiresAt:currentUser.expiresAt, expired:isMembershipExpired(currentUser), inList:isPhoneActivated('13760449391','hrm3'), active:xsMembershipActive(), head:document.getElementById('xsHeadSub').textContent})","name":"解锁后","wait":150}
+]
