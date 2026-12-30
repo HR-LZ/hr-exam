@@ -1570,6 +1570,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
     <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V60</span>
+      <div class="version-date">2026-12-30</div>
+      <div class="version-desc">📥 管理后台新增「题库导入」：上传 .docx / .txt / .md 题文档，自动识别章节、单选/多选/简答/案例、答案与解析，预览确认后转入对应题库<br>🔄 导入题同步进入章节练习、模考与练习、小刷知识库；已导入题目可逐条删除或清空<br>🎯 优化小刷检索：题库精确命中明显优于教材擦边定义时优先题库</div>
+    </div>
+    <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V59</span>
       <div class="version-date">2026-12-01</div>
       <div class="version-desc">💬 小刷对话历史按账号保存在本机，刷新或重进后此前聊天内容完整保留，换账号自动切换、清空同步删除<br>📚 学习要点升级为全书/分章归纳：全书列出 5 章全部 70 个大点框架，指定章节逐条列出该章所有大点并附教材提炼的核心句<br>⚡ 长回答自动加快输出，归纳总结无需久等</div>
@@ -1999,6 +2004,7 @@ const GITEE_BRANCH = 'master';
 const GITEE_API = 'https://gitee.com/api/v5';
 const DB_PATH   = 'hr-exam/db.json';
 const USER_DIR  = 'hr-exam/users';
+const BANK_PATH = 'hr-exam/question_bank.json';   // V60: 后台导入的自有题库（独立文件，避免 db.json 膨胀）
 const DB_TTL_MS = 4000;         // 略小于前端 5 秒轮询，使一轮内多次读取只打一次网络
 const HTTP_TIMEOUT_MS = 12000;
 
@@ -2338,6 +2344,30 @@ async function userDataWrite(phone, patch) {
     await new Promise(r => setTimeout(r, 150 + Math.random() * 300 * (attempt + 1)));
   }
   return false;
+}
+
+// ---- V60: 后台导入题库（单文件，乐观锁重试）----
+let _bankCache = null;
+async function bankRead(force) {
+  if (!force && _bankCache && Date.now() - _bankCache.at < 4000) return _bankCache.value || {};
+  const got = await giteeReadFile(BANK_PATH);
+  _bankCache = { value: got.value || {}, sha: got.sha, at: Date.now() };
+  return _bankCache.value || {};
+}
+async function bankMutate(fn) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const got = await giteeReadFile(BANK_PATH);
+    const before = (got.value && typeof got.value === 'object' && !Array.isArray(got.value)) ? got.value : {};
+    const draft = JSON.parse(JSON.stringify(before));
+    const res = await fn(draft);
+    const after = JSON.stringify(draft);
+    if (after === JSON.stringify(before)) { _bankCache = { value: before, sha: got.sha, at: Date.now() }; return res; }
+    const newSha = await giteeWriteFile(BANK_PATH, draft, got.sha);
+    if (newSha) { _bankCache = { value: draft, sha: newSha, at: Date.now() }; return res; }
+    _bankCache = null;
+    await new Promise(r => setTimeout(r, 150 + Math.random() * 300 * (attempt + 1)));
+  }
+  throw new Error('题库写入冲突，请重试');
 }
 
 // ============================ 路由（复刻原后端 api/index.js）============================
@@ -2866,6 +2896,50 @@ async function giteeRoute(rawPath, method, body) {
     const logs = Array.isArray(db.account_logs) ? db.account_logs : [];
     const p = query.get('phone');
     return R(p ? logs.filter(l => l.phone === p) : logs);
+  }
+
+  // ===== V60: 后台导入的自有题库 =====
+  if (path === '/api/question-bank') {
+    const validExams = ['hrm3', 'hrm3_pro', 'economist', 'economist_base'];
+    if (method === 'GET') return R(await bankRead(true));
+    const adm = (body && body.superPhone) || query.get('superPhone') || '';
+    if (adm !== SRV_ADMIN_PHONE) return R({ ok: false, error: '需要最高管理员权限' }, 403);
+    const examId = (body && body.examId) || query.get('examId') || '';
+    if (validExams.indexOf(examId) < 0) return R({ ok: false, error: '目标题库无效' }, 400);
+    if (method === 'POST') {
+      const list = Array.isArray(body.questions) ? body.questions : [];
+      if (!list.length) return R({ ok: false, error: '没有可导入的题目' }, 400);
+      let added = 0, dup = 0;
+      await bankMutate(function(bank) {
+        const arr = Array.isArray(bank[examId]) ? bank[examId] : [];
+        const seen = {};
+        arr.forEach(function(q) { seen[String(q.q || '').trim()] = 1; });
+        list.forEach(function(q) {
+          if (!q || !q.q || !String(q.q).trim()) return;
+          const key = String(q.q).trim();
+          if (seen[key]) { dup++; return; }
+          seen[key] = 1;
+          q.id = q.id || (900000 + Math.floor(Math.random() * 90000));
+          q.importedAt = q.importedAt || Date.now();
+          arr.push(q); added++;
+        });
+        bank[examId] = arr;
+      });
+      return R({ ok: true, added: added, dup: dup });
+    }
+    if (method === 'DELETE') {
+      const qid = query.get('qid') || '';
+      let removed = 0;
+      await bankMutate(function(bank) {
+        const arr = Array.isArray(bank[examId]) ? bank[examId] : [];
+        if (qid === 'ALL') { removed = arr.length; bank[examId] = []; return; }
+        bank[examId] = arr.filter(function(q) {
+          if (String(q.id) === qid || String(q.q || '').trim() === qid) { removed++; return false; }
+          return true;
+        });
+      });
+      return R({ ok: true, removed: removed });
+    }
   }
 
   if (path === '/api/health') return R({ ok: true, time: Date.now(), platform: 'gitee' });
@@ -4674,7 +4748,14 @@ async function enterApp() {
   updateHeaderInfo();
   updateTrialBanner();
   updateBadge();
-  
+
+  // V60: 后台导入的题目异步合并进题库（不阻塞进入；导入后立即出现在练习/模考/小刷）
+  (async function() {
+    await waitForApiProbe();
+    const n = await loadCustomQuestions();
+    if (n > 0 && isAdmin && adminMode) renderAdminDashboard();
+  })();
+
   if (isAdmin && adminMode) {
     // Render admin dashboard IMMEDIATELY — do NOT block on API probe
     renderAdminDashboard();
@@ -4992,6 +5073,128 @@ function adminLoadInlineLogs(phone) {
     }).join('');
   })();
 }
+// ===== V60: 后台题库导入模块 =====
+let adminImportExam = 'hrm3';   // 当前选中的目标题库
+let adminImportParsed = null;   // 最近一次解析结果
+const XQ_EXAM_OPTIONS = [
+  { id: 'hrm3', name: '企业HR三级 · 理论知识（单选/多选）' },
+  { id: 'hrm3_pro', name: '企业HR三级 · 专业技能（简答/案例）' },
+  { id: 'economist', name: '中级经济师 · 人力资源专业实务' },
+  { id: 'economist_base', name: '中级经济师 · 经济基础知识' }
+];
+function adminQuestionBankHtml() {
+  const opts = XQ_EXAM_OPTIONS.map(function(x) {
+    return '<option value="' + x.id + '"' + (x.id === adminImportExam ? ' selected' : '') + '>' + x.name + '</option>';
+  }).join('');
+  return '<div class="admin-detail-card" style="margin-bottom:12px">'
+    + '<h4>📥 上传题文档 → 转入对应题库</h4>'
+    + '<label style="display:block;font-size:12px;color:var(--text-secondary);margin:8px 0 4px">目标题库</label>'
+    + '<select id="xqExam" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px">' + opts + '</select>'
+    + '<label style="display:block;font-size:12px;color:var(--text-secondary);margin:12px 0 4px">题文档（.docx / .txt / .md）</label>'
+    + '<input type="file" id="xqFile" accept=".docx,.txt,.md" style="width:100%;font-size:12px">'
+    + '<div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.6">'
+    + '识别格式：题号（1. / 第1题）+ 题干 + A~H 选项 + 答案：B 或 ABD + 解析：…；【章节名】或「第X章」自动归类到对应章节。无答案或答案无法匹配的题自动跳过。</div>'
+    + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+    + '<button type="button" class="btn btn-primary btn-sm" id="xqParseBtn">🔍 解析预览</button>'
+    + '<button type="button" class="btn btn-success btn-sm hidden" id="xqImportBtn">✅ 确认导入题库</button>'
+    + '</div><div id="xqMsg" style="font-size:12px;margin-top:8px"></div>'
+    + '</div>'
+    + '<div id="xqPreview" class="admin-detail-card hidden" style="margin-bottom:12px"></div>'
+    + '<div id="xqImported" class="admin-detail-card"></div>';
+}
+function adminBindQuestionBank(layer) {
+  const examSel = layer.querySelector('#xqExam');
+  if (!examSel) return;
+  const msg = layer.querySelector('#xqMsg');
+  function say(t, color) { if (msg) { msg.textContent = t; msg.style.color = color || 'var(--text-secondary)'; } }
+  examSel.addEventListener('change', function() {
+    adminImportExam = this.value; adminImportParsed = null;
+    const pv = document.getElementById('xqPreview'), btn = document.getElementById('xqImportBtn');
+    if (pv) pv.classList.add('hidden');
+    if (btn) btn.classList.add('hidden');
+    say('');
+    adminLoadImportedList();
+  });
+  layer.querySelector('#xqParseBtn').addEventListener('click', async function() {
+    const file = layer.querySelector('#xqFile').files[0];
+    if (!file) { say('请先选择题文档', '#dc2626'); return; }
+    say('⏳ 正在解析文档...');
+    try {
+      const res = await xqReadFile(file, adminImportExam);
+      adminImportParsed = res;
+      const s = res.stats;
+      const pv = document.getElementById('xqPreview');
+      pv.innerHTML = '<h4>📋 解析预览（' + s.total + ' 题）</h4>'
+        + '<div style="font-size:12px;margin-bottom:8px">单选 ' + s.single + ' · 多选 ' + s.multi + ' · 简答 ' + s.short + ' · 案例 ' + s.case
+        + (res.newChapters.length ? ' · 新增章节：' + res.newChapters.map(function(c){ return c.name; }).join('、') : '') + '</div>'
+        + (res.questions.slice(0, 8).map(function(q, i) {
+            return '<div style="padding:6px 0;border-top:1px solid var(--border);font-size:12px"><b>' + (i + 1) + '. [' + q.type + '] ' + escapeHtml(q.chapter_name) + '</b><br>'
+              + escapeHtml(q.q.slice(0, 110)) + '<br><span style="color:#16a34a">答案：' + escapeHtml(String(q.ans).slice(0, 60)) + '</span></div>';
+          }).join('') || '<div style="color:#94a3b8">未解析出有效题目，请检查文档格式</div>');
+      pv.classList.remove('hidden');
+      const btn = document.getElementById('xqImportBtn');
+      btn.classList.toggle('hidden', !res.questions.length);
+      say('解析完成，确认无误后点「确认导入题库」', '#16a34a');
+    } catch (e) { say('❌ ' + (e.message || '解析失败'), '#dc2626'); }
+  });
+  layer.querySelector('#xqImportBtn').addEventListener('click', async function() {
+    if (!adminImportParsed || !adminImportParsed.questions.length) return;
+    const btn = this; btn.disabled = true; say('⏳ 正在写入题库...');
+    try {
+      const r = await apiPost('/api/question-bank', {
+        superPhone: ADMIN_PHONE, examId: adminImportExam, questions: adminImportParsed.questions
+      });
+      if (r && r.ok) {
+        await loadCustomQuestions();
+        say('✅ 成功导入 ' + r.added + ' 题' + (r.dup ? '（跳过重复 ' + r.dup + ' 题）' : '') + '，已同步到练习/模考/小刷', '#16a34a');
+        adminImportParsed = null;
+        document.getElementById('xqPreview').classList.add('hidden');
+        btn.classList.add('hidden');
+        adminLoadImportedList();
+      } else say('❌ ' + ((r && r.error) || '导入失败'), '#dc2626');
+    } catch (e) { say('❌ 导入失败：' + e.message, '#dc2626'); }
+    btn.disabled = false;
+  });
+  adminLoadImportedList();
+}
+function adminLoadImportedList() {
+  const box = document.getElementById('xqImported');
+  if (!box) return;
+  box.innerHTML = '<h4>📦 本题库已导入题目</h4><div style="font-size:12px;color:#94a3b8">⏳ 加载中...</div>';
+  (async function() {
+    const cur = document.getElementById('xqImported'); if (!cur) return;
+    const bank = await apiGet('/api/question-bank');
+    const list = (bank && Array.isArray(bank[adminImportExam])) ? bank[adminImportExam] : [];
+    let h = '<h4>📦 本题库已导入题目（' + list.length + ' 题）</h4>';
+    if (!list.length) h += '<div style="font-size:12px;color:#94a3b8">暂无导入题目</div>';
+    else {
+      h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" class="btn btn-outline btn-sm" id="xqClearAll" style="color:#dc2626;border-color:#dc2626">🗑 清空本题库导入题</button></div>';
+      list.slice(-8).reverse().forEach(function(q) {
+        h += '<div style="padding:6px 0;border-top:1px solid var(--border);font-size:12px">'
+          + '<b>' + escapeHtml(q.chapter_name || '导入') + '</b> · ' + escapeHtml(q.q.slice(0, 90))
+          + ' <button type="button" class="xq-del" data-qid="' + escapeHtml(String(q.id)) + '" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:11px">删除</button></div>';
+      });
+    }
+    cur.innerHTML = h;
+    const ca = cur.querySelector('#xqClearAll');
+    if (ca) ca.addEventListener('click', async function() {
+      if (!confirm('确定清空「' + adminImportExam + '」全部导入题？刷新页面后生效。')) return;
+      const r = await apiDelete('/api/question-bank?superPhone=' + encodeURIComponent(ADMIN_PHONE)
+        + '&examId=' + encodeURIComponent(adminImportExam) + '&qid=ALL');
+      alert(r && r.ok ? '✅ 已清空 ' + r.removed + ' 题，刷新页面后生效' : '操作失败');
+      adminLoadImportedList();
+    });
+    cur.querySelectorAll('.xq-del').forEach(function(b) {
+      b.addEventListener('click', async function() {
+        const qid = this.getAttribute('data-qid');
+        const r = await apiDelete('/api/question-bank?superPhone=' + encodeURIComponent(ADMIN_PHONE)
+          + '&examId=' + encodeURIComponent(adminImportExam) + '&qid=' + encodeURIComponent(qid));
+        alert(r && r.ok ? '✅ 已删除，刷新页面后生效' : '操作失败');
+        adminLoadImportedList();
+      });
+    });
+  })();
+}
 function adminApplyView(area, memList) {
   const dash = area.querySelector('.admin-dashboard');
   if (!dash) return;
@@ -5004,6 +5207,7 @@ function adminApplyView(area, memList) {
     messages: ['messages'],
     subadmins: ['subadmins'],
     accounts: ['accountVersions'],
+    questionBank: [],             // V60: 题库导入页内容全在导航层
     accountList: ['accountList']  // V52: 已进入板块，不再显示版本切换模块
   };
   let nav = '';
@@ -5025,6 +5229,7 @@ function adminApplyView(area, memList) {
     nav += tile('messages', '💬', '客服消息', '');
     if (isSuper) nav += tile('subadmins', '🛡', '子管理员', '');
     if (isSuper) nav += tile('accounts', '🎯', '账号管理', '2 个板块');
+    if (isSuper) nav += tile('questionBank', '📥', '题库导入', '上传文档转题库');
     nav += '</div>';
     secs.forEach(function(s) { s.classList.add('hidden'); });
   } else if (view === 'accountDetail') {
@@ -5065,6 +5270,10 @@ function adminApplyView(area, memList) {
       { label: '操作记录' }
     ]));
     nav += '<div id="adminInlineLogs"></div>';
+    secs.forEach(function(s) { s.classList.add('hidden'); });
+  } else if (view === 'questionBank') {
+    nav = adminCrumbHtml(homeCrumb.concat([{ label: '题库导入' }]));
+    nav += adminQuestionBankHtml();
     secs.forEach(function(s) { s.classList.add('hidden'); });
   } else {
     const labels = { payments: '付款审核', requests: '激活请求', messages: '客服消息', subadmins: '子管理员账号管理', accounts: '账号管理', accountList: (VERSION_LABELS[adminViewVersion] || '账号列表') };
@@ -5143,6 +5352,7 @@ function adminApplyView(area, memList) {
   if (view !== 'home') {
     const backMap = {
       payments: 'home', requests: 'home', messages: 'home', subadmins: 'home', accounts: 'home',
+      questionBank: 'home',
       accountList: 'accounts', accountDetail: 'accountList', accountLogs: 'accountDetail'
     };
     const target = backMap[view];
@@ -5161,6 +5371,7 @@ function adminApplyView(area, memList) {
     }
   }
   if (view === 'accountLogs') adminLoadInlineLogs(adminViewPhone);
+  if (view === 'questionBank') adminBindQuestionBank(layer);
 }
 let adminOpenModules = {};   // 模块折叠状态，跨 5 秒轮询保留
 let adminSearchTerm = '';    // 后台搜索词，跨轮询保留
@@ -7043,7 +7254,7 @@ function startAdminPolling() {
       updateBadge();
       // Also refresh dashboard if chat overlay is not open and not already rendering
       if (!_renderingAdmin && document.getElementById('chatOverlay').classList.contains('hidden')) {
-        if (!_accountFormBusy()) renderAdminDashboard();
+        if (adminView !== 'questionBank' && !_accountFormBusy()) renderAdminDashboard();
       }
     }
   }, 5000);
@@ -7286,6 +7497,46 @@ function applyExam(id) {
   if (tab === 'gd') { switchTab('gd'); } else { switchTab(tab); }
   saveDB();
 }
+// V60: 把后台导入的题目合并进 EXAM_REGISTRY（与内嵌题库共用数组引用，即时生效）
+async function loadCustomQuestions() {
+  try {
+    const bank = await apiGet('/api/question-bank');
+    if (!bank || typeof bank !== 'object') return 0;
+    let total = 0;
+    Object.keys(EXAM_REGISTRY).forEach(function(examId) {
+      const list = Array.isArray(bank[examId]) ? bank[examId] : [];
+      if (!list.length) return;
+      const reg = EXAM_REGISTRY[examId];
+      const seen = {};
+      (reg.questions || []).forEach(function(q) { seen[String(q.q || '').trim()] = 1; });
+      const extra = [];
+      list.forEach(function(q) {
+        const key = String(q.q || '').trim();
+        if (!key || seen[key]) return;
+        seen[key] = 1;
+        const cq = Object.assign({}, q);
+        if (cq.chapter_key && !(reg.chapters || []).some(function(c) { return c.key === cq.chapter_key; })) {
+          reg.chapters.push({ key: cq.chapter_key, name: cq.chapter_name || '导入章节',
+            order: (reg.chapters.length || 0) + 1, color: '#2563eb' });
+        }
+        extra.push(cq);
+      });
+      // 原地 push：ALL_QUESTIONS / ALL_CHOICE 与 reg 数组共享引用，必须保持同一数组对象
+      if (!reg.questions) reg.questions = [];
+      Array.prototype.push.apply(reg.questions, extra);
+      if (reg.choice) Array.prototype.push.apply(reg.choice, extra.filter(function(q) {
+        return q.opts && q.opts.length && (q.type === 'single' || q.type === 'multi');
+      }));
+      total += extra.length;
+    });
+    if (total) {
+      buildChapterMap();
+      document.dispatchEvent(new Event('xs-kb-refresh'));
+    }
+    return total;
+  } catch (e) { return 0; }
+}
+
 function switchExam(id) {
   if (id === currentExamId) return;
   stashExamState(currentExamId);
@@ -8122,6 +8373,8 @@ function initXiaoShua(){
     return out;
   }
   function kb() { if (!_kb) _kb = buildKB(); return _kb; }
+  // V60: 后台导入新题后刷新知识缓存，让小刷立即能检索到导入题
+  document.addEventListener('xs-kb-refresh', function() { _kb = null; });
 
   /* ---------- 2. 中文 2-gram 检索 ---------- */
   function grams(s) {
@@ -8480,10 +8733,18 @@ function initXiaoShua(){
         return shared >= 2;
       });
     }
-    // 低置信兜底：宁可说没找到，也不拼接无关教材段落
+    // 低置信兜底：擦边的定义/段落不输出，先查题库（含后台导入题），再决定兜底
     var conf = Math.max(dScore, tScore);
-    if (!defHits.length && !textHits.length && conf < 0.2) {
-      return '这个问题我暂时没找到足够准确的教材依据。你可以换个说法，或直接问我某一章的学习要点。';
+    var qBest = bestScore(cleanQ, function(it){ return it.kind==='q'; });
+    // 题库精确命中明显优于教材擦边定义时（如查导入题或原题关键词），优先走题库
+    var qPreferred = qBest > conf + 0.15 && qBest > 0.45;
+    var qHits = null;
+    if (qPreferred || conf < 0.30) { defHits = []; textHits = []; }
+    if (!defHits.length && !textHits.length) {
+      qHits = search(text, 1, function(it){ return it.kind==='q'; });
+      if (!qHits.length && conf < 0.2) {
+        return '这个问题我暂时没找到足够准确的教材依据。你可以换个说法，或直接问我某一章的学习要点。';
+      }
     }
 
     if (intent==='general' && !defHits.length && !textHits.length && cleanQ.length<3) {
@@ -8502,7 +8763,7 @@ function initXiaoShua(){
       });
     } else {
       // 教材没有，退回题库
-      var qHits = search(text, 1, function(it){ return it.kind==='q'; });
+      qHits = qHits || search(text, 1, function(it){ return it.kind==='q'; });
       if (qHits.length) {
         var q = qHits[0];
         out = '题库里的相关内容：\n\n' + q.q + '\n\n📌 参考答案：' + fmtAns(q.ans) +
@@ -8649,6 +8910,179 @@ function initXiaoShua(){
 }
 if (document.readyState==="loading") document.addEventListener("DOMContentLoaded", initXiaoShua);
 else initXiaoShua();
+
+/* ============================================================================
+   V60: 后台题文档解析引擎（纯浏览器端，支持 .txt / .md / .docx）
+   识别：章节标题、题号、A~H 选项、答案、解析；自动映射到目标题库章节。
+   ============================================================================ */
+function xqXmlToText(xml) {
+  const out = [];
+  const paras = xml.match(/<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g) || [];
+  paras.forEach(function(p) {
+    let line = '';
+    let re = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:br\s*\/>/g, m;
+    while ((m = re.exec(p)) !== null) {
+      if (m[1] !== undefined) line += m[1];
+      else if (m[0].indexOf('tab') >= 0) line += ' ';
+      else line += '\n';
+    }
+    line = line.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+      .replace(/&quot;/g,'"').replace(/&apos;/g,"'").trim();
+    if (line) out.push(line);
+  });
+  return out.join('\n');
+}
+async function xqReadDocxText(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('不是有效的 docx 文件（未找到 ZIP 目录）');
+  const cnt = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
+  let p = cdOff;
+  for (let j = 0; j < cnt; j++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), compSize = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true);
+    const commentLen = dv.getUint16(p + 32, true), localOff = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+    if (name === 'word/document.xml') {
+      const lNameLen = dv.getUint16(localOff + 26, true), lExtraLen = dv.getUint16(localOff + 28, true);
+      const dataOff = localOff + 30 + lNameLen + lExtraLen;
+      const comp = u8.subarray(dataOff, dataOff + compSize);
+      let xml;
+      if (method === 0) xml = new TextDecoder().decode(comp);
+      else if (method === 8) {
+        if (typeof DecompressionStream === 'undefined')
+          throw new Error('当前浏览器不支持解压 docx，请另存为 .txt 后上传');
+        const ds = new DecompressionStream('deflate-raw');
+        xml = await new Response(new Blob([comp]).stream().pipeThrough(ds)).text();
+      } else throw new Error('不支持的 docx 压缩方式');
+      return xqXmlToText(xml);
+    }
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  throw new Error('docx 中未找到正文 document.xml');
+}
+function xqMatchChapter(name, chapters) {
+  const n = String(name || '').trim().replace(/^第[一二三四五六七八九十\d]+章\s*/, '');
+  if (!n) return null;
+  for (let i = 0; i < chapters.length; i++) {
+    if (chapters[i].name === n || chapters[i].name.indexOf(n) >= 0 || n.indexOf(chapters[i].name) >= 0)
+      return chapters[i];
+  }
+  return { key: 'imp_' + sha256Hex(n).slice(0, 8), name: n, new: true };
+}
+function xqParseQuestions(text, examId, fileName) {
+  const reg = EXAM_REGISTRY[examId] || EXAM_REGISTRY.hrm3;
+  const chapters = (reg.chapters || []).slice();
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const qStart = /^\s*(?:第\s*(\d+)\s*题\s*[:：.、]?|(\d{1,4})\s*[.、．)）])\s*(.+)$/;
+  const optRe = /^\s*([A-Ha-h])\s*[.、．)）:：]\s*(.+)$/;
+  const ansRe = /^\s*(?:参考|正确)?答案\s*[:：]\s*(.+)$/;
+  const expRe = /^\s*(?:答案解析|解析|说明|详解)\s*[:：]\s*(.+)$/;
+  const chapRe = /^\s*(?:【([^】]{2,30})】|第[一二三四五六七八九十\d]+章\s*(.{2,30}))$/;
+  let curChapter = null, cur = null, blocks = [];
+  function flush() {
+    if (cur && cur.q.trim()) blocks.push(cur);
+    cur = null;
+  }
+  lines.forEach(function(raw) {
+    const line = raw.trim();
+    if (!line) return;
+    const qm = line.match(qStart);
+    if (qm && !optRe.test(line) && !ansRe.test(line)) {
+      flush();
+      cur = { q: qm[3].trim(), opts: [], ansRaw: '', explain: '', last: 'q', chapter: curChapter };
+      return;
+    }
+    const cm = line.match(chapRe);
+    if (cm && !qm && !optRe.test(line) && !ansRe.test(line)) {
+      curChapter = xqMatchChapter(cm[1] || cm[2], chapters);
+      if (curChapter && curChapter.new && !chapters.some(function(c){ return c.key === curChapter.key; })) chapters.push(curChapter);
+      return;
+    }
+    if (!cur) return;
+    const om = line.match(optRe);
+    if (om) { cur.opts.push({ letter: om[1].toUpperCase(), text: om[2].trim() }); cur.last = 'opt'; return; }
+    const am = line.match(ansRe);
+    if (am) { cur.ansRaw = am[1].trim(); cur.last = 'ans'; return; }
+    const em = line.match(expRe);
+    if (em) { cur.explain = em[1].trim(); cur.last = 'exp'; return; }
+    if (cur.last === 'q') cur.q += '\n' + line;
+    else if (cur.last === 'exp') cur.explain += '\n' + line;
+    else if (cur.last === 'ans') cur.ansRaw += line;
+    else if (cur.opts.length) cur.opts[cur.opts.length - 1].text += '\n' + line;
+    else cur.q += '\n' + line;
+  });
+  flush();
+  const questions = [], used = {};
+  blocks.forEach(function(b, idx) {
+    let q = String(b.q || '').trim();
+    if (q.length < 4) return;
+    const key = q.replace(/\s+/g, '');
+    if (used[key]) return;
+    used[key] = 1;
+    let ans = String(b.ansRaw || '').trim().replace(/^选\s*/, '').replace(/[。；;]$/, '');
+    let opts = [], type;
+    if (b.opts.length >= 2) {
+      const letters = b.opts.map(function(o){ return o.letter; });
+      opts = b.opts.map(function(o){ return o.letter + '.' + o.text; });
+      let picked = '';
+      const lm = ans.match(/^[A-Ha-h](?:\s*[,、，\s和及]?\s*[A-Ha-h])*$/);
+      if (lm) picked = ans.toUpperCase().replace(/[^A-H]/g, '');
+      else {
+        // 答案为选项文字时反推字母
+        const at = ans.replace(/^[A-Ha-h][.、．：:]\s*/, '');
+        picked = b.opts.filter(function(o) {
+          return at && (at.indexOf(o.text) >= 0 || o.text.indexOf(at) >= 0);
+        }).map(function(o){ return o.letter; }).join('');
+      }
+      const valid = picked.split('').filter(function(c){ return letters.indexOf(c) >= 0; }).join('');
+      if (!valid) return;   // 无有效答案的题不导入，避免错题
+      ans = valid;
+      type = valid.length > 1 ? 'multi' : 'single';
+    } else {
+      type = /案例|材料|情景/.test(q) || q.length > 180 ? 'case' : 'short';
+      ans = ans || '（参考答案见文档）';
+    }
+    let ch = b.chapter;
+    if (!ch) {
+      for (let i = 0; i < chapters.length; i++) {
+        if (q.indexOf(chapters[i].name) >= 0) { ch = chapters[i]; break; }
+      }
+    }
+    if (!ch) ch = xqMatchChapter('导入题目', chapters) || { key: 'imp_default', name: '导入题目', new: true };
+    if (ch.new && !chapters.some(function(c){ return c.key === ch.key; })) chapters.push(ch);
+    questions.push({
+      id: 900000 + Date.now() % 100000 + idx,
+      q: q, opts: opts, ans: ans, type: type,
+      explain: String(b.explain || '').replace(/^解析[:：]\s*/, ''),
+      chapter_key: ch.key, chapter_name: ch.name,
+      source_file: fileName || '后台上传', importedAt: Date.now()
+    });
+  });
+  return {
+    questions: questions,
+    newChapters: chapters.filter(function(c){ return c.new; }),
+    stats: {
+      total: questions.length,
+      single: questions.filter(function(q){ return q.type === 'single'; }).length,
+      multi: questions.filter(function(q){ return q.type === 'multi'; }).length,
+      short: questions.filter(function(q){ return q.type === 'short'; }).length,
+      case: questions.filter(function(q){ return q.type === 'case'; }).length
+    }
+  };
+}
+async function xqReadFile(file, examId) {
+  const name = String(file.name || '');
+  let text = '';
+  if (/\.docx$/i.test(name)) text = await xqReadDocxText(await file.arrayBuffer());
+  else if (/\.(txt|md|csv|json)$/i.test(name)) text = await file.text();
+  else throw new Error('仅支持 .docx / .txt / .md 文档');
+  return xqParseQuestions(text, examId, name);
+}
 </script>
 
 <!-- ===== GD CHAPTER SELECTION ===== -->

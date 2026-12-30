@@ -1,0 +1,24 @@
+[
+  {
+    "js": "localStorage.setItem('hr_exam_v5_auth', JSON.stringify({phone:'13760449307',userName:'管理员',role:'admin',registeredAt:Date.now()})); location.reload();",
+    "wait": 3500
+  },
+  {
+    "js": "window.__mockBank={}; API_OK=false; apiGet=async function(p){return p==='/api/question-bank'?window.__mockBank:null;}; apiPost=async function(p,b){if(p==='/api/question-bank'){window.__mockBank[b.examId]=(window.__mockBank[b.examId]||[]).concat(b.questions);return {ok:true,added:b.questions.length,dup:0};}return {ok:true};}; apiDelete=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; enterApp();",
+    "wait": 1200
+  },
+  {
+    "js": "document.querySelector('.admin-home-tile[data-go=\"questionBank\"]').click();",
+    "wait": 500
+  },
+  {
+    "js": "(function(){var bin=atob('UEsDBBQAAAAIAHZwnl3muHRrXAAAAGIAAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbBXMTQqAIBBA4auE+xxr0SJKL9EFRKYfylGcIer22fLxwZvcE6/mxsJHoll12ihnp+XNyE0V4lntInkE4LBj9KxTRqqyphK91CwbZB9OvyH0xgwQEgmStPI/FNgPUEsDBBQAAAAIAHZwnl0Eduh8DQIAAN0EAAARAAAAd29yZC9kb2N1bWVudC54bWydVFFv0lAU/itNEx9tYSbGEMqyzfgL9Acg1I2EtqSt4t4KY65jSJkyMGxDJ4Y5Ix1zukGp8uBPoefe9om/4K24mbgl7Xw5N+fe833n5nz3u/H550KWesbLSkYSOTrKRGiKF1NSOiMuc/Sjhw9u36MpRU2K6WRWEnmOXuUVej4Rz8fSUuqpwIsqRQhEJZbn6BVVzcVYVkmt8EJSYaQcL5KzJ5IsJFWSystsXpLTOVlK8YpC+IUsOxeJ3GWFZEakfcrHUnrVX3N+kP2gJiZaDcqnUP6IRwb6VoVed6Jtx1n/yI/y75j7FxVlqBkKyrtgFJ1BFVc3cKvkmgfYbML6Z7AN9OZ4auvU1N6caMVAxgXmktCxLDA67J98+NX7UZptBZIsMtA/cQat/2dYunINpI1CYu9f2/2CKBCOe3V0oE/t1kJgqXvYQe0aKb0qAhc8xp/NaCRyK4wocwzlDLZAb8JJ27Gq7mHJrazhd3V8dIYaQ3S6QyRHe5s3khkZhjvuO9YWmO0Qgjqjc9Bs0D+gRi+EesiowYaF6mPca8DIck0zjGxm2z0uoI7mfaqEl2lxKbCWmAuPjtCOjokvai/COOsOQ2FTIxOaAb39925f953VLeDiMMyIyVNwtbXLa4Lx0uvqsH7ufH890QpgVKC2jb689bSWn+pnYLZQfeiOd4l5QX91fQv24vdg//5MiV9QSwECFAAUAAAACAB2cJ5d5rh0a1wAAABiAAAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUABQAAAAIAHZwnl0Eduh8DQIAAN0EAAARAAAAAAAAAAAAAACAAY0AAAB3b3JkL2RvY3VtZW50LnhtbFBLBQYAAAAAAgACAIAAAADJAgAAAAA='); var bytes=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); var dt=new DataTransfer(); dt.items.add(new File([bytes],'四级教材习题.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})); document.getElementById('xqFile').files=dt.files; document.getElementById('xqParseBtn').click();})()",
+    "wait": 1500
+  },
+  {
+    "eval": "({preview:(document.getElementById('xqPreview')||{}).textContent.slice(0,240), msg:(document.getElementById('xqMsg')||{}).textContent, ok:/解析预览（3 题）/.test((document.getElementById('xqPreview')||{}).textContent) && /新增章节：绩效管理/.test((document.getElementById('xqPreview')||{}).textContent)})",
+    "name": "docx解析预览",
+    "shot": "06-docx-preview.png",
+    "wait": 200
+  }
+]
