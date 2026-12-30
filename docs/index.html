@@ -1560,6 +1560,11 @@ body.theme-economist .hero-actions .hero-main { color: #0f766e; }
   </div>
   <div class="version-panel-body" id="versionPanelBody" data-page-node-id="ip8iR3IaL6LwFUYsDyRcmV">
     <div class="version-item">
+      <span class="version-tag" style="background:#2563eb">V62</span>
+      <div class="version-date">2026-12-30</div>
+      <div class="version-desc">🔒 企业人力资源管理师三级与中级经济师两个版本答题数据彻底分离：单选题、多选题、案例/简答等各题型进度独立记录，互不同步<br>📂 错题本、收藏、统计、练习顺序及最近考试均按版本独立保存，跨设备同步也按版本隔离，切换版本自动保留各自现场</div>
+    </div>
+    <div class="version-item">
       <span class="version-tag" style="background:#2563eb">V61</span>
       <div class="version-date">2026-12-30</div>
       <div class="version-desc">🔧 欢迎页移除独立的「管理员入口（通用）」，最高管理员与子管理员统一通过「已有账号，立即登录」进入后台<br>✅ 全盘功能回归校验</div>
@@ -1970,6 +1975,8 @@ const MESSAGES_KEY = 'hr_exam_v6_messages';
 const ACTIVATED_PHONES_KEY = 'hr_exam_v6_activated_phones';
 const TRIAL_KEY = 'hr_exam_v5_trial';
 const LAST_EXAM_KEY = 'hr_exam_v6_last_exam';
+// V62: 各版本最近考试独立记忆，切版本时互不覆盖
+function lastExamKey() { return LAST_EXAM_KEY + '_' + getVersion(); }
 
 // ============================================================================
 // MULTI-DEVICE SYNC LAYER — Gitee 直连（方案A：无服务器）
@@ -3609,9 +3616,14 @@ function showScreen(screenId) {
 function selectVersion(v) {
   if (v !== 'hrm3' && v !== 'economist') return;
   const changed = currentVersion !== v;
-  currentVersion = v;
-  // 切换版本后清掉上一次的考试记录，进入时按新版本默认考试加载，避免串到旧版本题库
-  if (changed) { try { localStorage.removeItem(LAST_EXAM_KEY); } catch(e) {} }
+  if (changed) {
+    // V62: 切版本前先落盘旧版本答题数据，再载入目标版本独立数据，避免两版本进度互相串
+    if (currentUser) saveDB();
+    currentVersion = v;
+    try { localStorage.removeItem(LAST_EXAM_KEY); } catch(e) {}
+    resetRuntimeForVersion();
+    loadDB();
+  }
   try { localStorage.setItem(VERSION_KEY, v); } catch(e) {}
   applyVersionTheme(v);
   // 账号通用：切换板块立即按目标板块的会员名单重算身份（会员不跨板块）
@@ -3756,14 +3768,17 @@ async function syncUserDataFromServer(phone) {
     const r = await apiGet('/api/data/' + encodeURIComponent(phone));
     // V57：小刷对话次数跨设备同步（只增不减，避免旧设备覆盖新记录）
     if (r && typeof r.xs_chat === 'number' && r.xs_chat > xsChatUsed()) xsChatSet(r.xs_chat);
-    if (r && r.wrongBook) {
+    // V62: 服务端按版本分字段存储，两版本错题/收藏/统计跨设备同步互不覆盖
+    const v = getVersion();
+    const remote = (r && r['data_' + v]) ? r['data_' + v] : (v === 'hrm3' ? r : null);
+    if (remote && remote.wrongBook) {
       const localDB = {};
       try { const raw = localStorage.getItem(getSKey()); if (raw) Object.assign(localDB, JSON.parse(raw)); } catch(e) {}
       // Merge: server data wins for key fields
-      if (!localDB.wrongBook || Object.keys(r.wrongBook).length > Object.keys(localDB.wrongBook).length) localDB.wrongBook = r.wrongBook;
-      if (!localDB.favorites || Object.keys(r.favorites).length > Object.keys(localDB.favorites).length) localDB.favorites = r.favorites;
-      if (r.stats && (!localDB.stats || r.stats.totalAnswered > localDB.stats.totalAnswered)) localDB.stats = r.stats;
-      if (r.practiceOrder) localDB.practiceOrder = r.practiceOrder;
+      if (!localDB.wrongBook || Object.keys(remote.wrongBook).length > Object.keys(localDB.wrongBook).length) localDB.wrongBook = remote.wrongBook;
+      if (!localDB.favorites || Object.keys(remote.favorites).length > Object.keys(localDB.favorites).length) localDB.favorites = remote.favorites;
+      if (remote.stats && (!localDB.stats || remote.stats.totalAnswered > localDB.stats.totalAnswered)) localDB.stats = remote.stats;
+      if (remote.practiceOrder) localDB.practiceOrder = remote.practiceOrder;
       if (!localDB.practiceIdx) localDB.practiceIdx = {};
       if (!localDB._shuffleCache) localDB._shuffleCache = {};
       try { localStorage.setItem(getSKey(), JSON.stringify(localDB)); } catch(e) {}
@@ -4704,32 +4719,16 @@ async function enterApp() {
   const forceOwn = !isAdmin;
 
   // Restore last selected exam (must happen after EXAM_REGISTRY is defined)
-  // 关键：无 last_exam 记录时，也要把题库切到本版本默认考试，
-  // 否则新用户进经济师版本时章节练习仍显示 HR 三级章节（GD_CHAPTERS 未切换）。
+  // V62: 最近考试按版本独立记录，并载入该考试专属的进度/错题/收藏/题型，杜绝跨版本串题
   try {
-    const le = localStorage.getItem(LAST_EXAM_KEY);
+    const le = localStorage.getItem(lastExamKey());
     const defaultExam = VERSION_DEFAULT_EXAM[getVersion()] || 'hrm3';
     const leValid = !!(le && EXAM_REGISTRY[le] && EXAM_GROUP_MAP[le] === ownGroup);
-    if (forceOwn) {
-      // 非管理员：只能待在本版本，记录缺失/越界都回落到本版本默认考试
-      if (!leValid || le !== currentExamId) {
-        currentExamId = defaultExam;
-        applyExam(currentExamId);
-        localStorage.setItem(LAST_EXAM_KEY, currentExamId);
-      } else {
-        updateExamSwitchUI(currentExamId);
-      }
-    } else if (leValid && le !== currentExamId) {
-      currentExamId = le;
-      applyExam(le);
-    } else if (!leValid) {
-      // 管理员切换版本后也不应停留在旧版本题库，按新版本默认考试加载
-      currentExamId = defaultExam;
-      applyExam(currentExamId);
-      localStorage.setItem(LAST_EXAM_KEY, currentExamId);
-    } else {
-      applyExam(currentExamId);
-    }
+    const target = leValid ? le : defaultExam;
+    loadExamState(target);
+    currentExamId = target;
+    applyExam(target);
+    localStorage.setItem(lastExamKey(), target);
   } catch(e) {}
   applyVersionTheme(getVersion());
 
@@ -5816,21 +5815,28 @@ let examDeadline = 0; // timestamp for accurate countdown
 let examTrialCounted = {};
 
 function getSKey() {
-  // 本地答题数据统一按手机号存储，避免激活码激活后换键丢数据
+  // V62: 本地答题数据按「版本 + 手机号」存储，两个版本彻底独立，同时避免激活码激活后换键丢数据
   const hint = currentUser && currentUser.phone ? currentUser.phone : 'anon';
-  return getStorageKey(hint);
+  const v = (typeof getVersion === 'function' ? getVersion() : 'hrm3');
+  return getStorageKey(hint + '_' + v);
 }
 
 function loadDB() {
   try {
     const key = getSKey();
     let raw = localStorage.getItem(key);
+    // 升级兼容：旧版单键数据归入默认的企业人力三级版本，经济师版本从零开始独立记录
+    if (!raw && getVersion() === 'hrm3') {
+      const legacy = getStorageKey(currentUser && currentUser.phone ? currentUser.phone : 'anon');
+      const legacyRaw = localStorage.getItem(legacy);
+      if (legacyRaw) { raw = legacyRaw; localStorage.setItem(key, legacyRaw); }
+    }
     // 旧版曾按激活码哈希存答题数据，迁移到手机号键
     if (!raw && currentUser && currentUser.codeHash && currentUser.phone) {
       const oldRaw = localStorage.getItem(getStorageKey(currentUser.codeHash));
       if (oldRaw) { raw = oldRaw; localStorage.setItem(key, oldRaw); }
     }
-    if (raw) DB = JSON.parse(raw);
+    DB = raw ? JSON.parse(raw) : {};
   } catch(e) { DB = {}; }
   if (!DB.wrongBook) DB.wrongBook = {};
   if (!DB.favorites) DB.favorites = {};
@@ -5839,12 +5845,35 @@ function loadDB() {
   if (!DB.practiceOrder) DB.practiceOrder = 'seq';
 }
 
+// V62: 切换版本时清空上一版本的答题现场，防止计时器/题型/考试模式串到新版本
+function resetRuntimeForVersion() {
+  tab = 'home'; qType = 'single'; currentIdx = 0; shuffledList = [];
+  examActive = false; examQuestions = []; examIdx = 0; examAnswers = {};
+  examSubmitted = false; examScored = false; examTrialLocked = false;
+  if (examTimer) { clearInterval(examTimer); examTimer = null; }
+  if (gdExamTimerId) { clearInterval(gdExamTimerId); gdExamTimerId = null; }
+  gdCurrentChapter = null; gdCurrentType = 'all'; gdCurrentQuestions = []; gdCurrentIndex = 0;
+  gdExamMode = false; gdExamPaused = false; gdCorrectCount = 0; gdWrongCount = 0; gdUserAnswers = {};
+}
+
 function saveDB() {
   if (!currentUser) return;
   try { localStorage.setItem(getSKey(), JSON.stringify(DB)); } catch(e) {}
-  // Sync exam data to server for cross-device persistence
+  // Sync exam data to server for cross-device persistence（按版本隔离，避免覆盖另一板块）
   if (API_OK && currentUser && currentUser.phone) {
-    try { sfetch('/api/data/' + encodeURIComponent(currentUser.phone), { method: 'PUT', body: JSON.stringify(DB) }); } catch(e) {}
+    try {
+      const patch = {};
+      patch['data_' + getVersion()] = DB;
+      if (getVersion() === 'hrm3') {
+        // 兼容旧版客户端读取顶层字段；经济师版本不读顶层字段，故不会串数据
+        patch.wrongBook = DB.wrongBook;
+        patch.favorites = DB.favorites;
+        patch.stats = DB.stats;
+        patch.practiceIdx = DB.practiceIdx;
+        patch.practiceOrder = DB.practiceOrder;
+      }
+      sfetch('/api/data/' + encodeURIComponent(currentUser.phone), { method: 'PUT', body: JSON.stringify(patch) });
+    } catch(e) {}
   }
 }
 
@@ -7417,16 +7446,26 @@ function stashExamState(id) {
   DB._examStore = DB._examStore || {};
   const s = {};
   EXAM_STATE_KEYS.forEach(k => s[k] = DB[k]);
+  s.qType = qType;
   DB._examStore[id] = s;
 }
-function loadExamState(id) {
+function loadExamState(id, fresh) {
   DB._examStore = DB._examStore || {};
   const s = DB._examStore[id];
+  if (!s && !fresh) {
+    // 当前 DB 顶层就是该版本/考试存下来的实时数据，登记为存档，切勿清空
+    const init = {};
+    EXAM_STATE_KEYS.forEach(k => init[k] = DB[k]);
+    init.qType = qType;
+    DB._examStore[id] = init;
+    return;
+  }
   EXAM_STATE_KEYS.forEach(k => {
     DB[k] = (s && s[k] !== undefined) ? s[k]
           : (k === 'stats') ? { totalAnswered:0, totalCorrect:0, typeStats:{}, examHistory:[] }
-          : (k === 'practiceIdx' || k === '_shuffleCache') ? {} : {};
+          : {};
   });
+  qType = (s && s.qType && TYPE_LABELS[s.qType]) ? s.qType : 'single';
 }
 function updateExamSwitchUI(id) {
   const group = EXAM_GROUP_MAP[id];
@@ -7475,7 +7514,8 @@ function applyExam(id) {
   ALL_CHOICE = reg.choice;
   GD_CHAPTERS = reg.chapters;
   buildChapterMap();
-  qType = 'single'; currentIdx = 0;
+  if (!TYPE_LABELS[qType]) qType = 'single';
+  currentIdx = 0;
   examActive = false; examSubmitted = false; examQuestions = [];
   gdCurrentChapter = null; gdCurrentQuestions = []; gdCurrentIndex = 0; gdExamMode = false;
   const ht = document.getElementById('headerTitle'); if (ht) ht.textContent = VERSION_LABELS[getVersion()] || '人力资源考试刷题平台';
@@ -7528,9 +7568,9 @@ async function loadCustomQuestions() {
 function switchExam(id) {
   if (id === currentExamId) return;
   stashExamState(currentExamId);
-  loadExamState(id);
+  loadExamState(id, true);
   currentExamId = id;
-  try { localStorage.setItem(LAST_EXAM_KEY, id); } catch(e) {}
+  try { localStorage.setItem(lastExamKey(), id); localStorage.setItem(LAST_EXAM_KEY, id); } catch(e) {}
   applyExam(id);
 }
 

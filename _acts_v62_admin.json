@@ -1,0 +1,66 @@
+[
+  {
+    "js": "localStorage.clear(); location.reload();",
+    "wait": 3300
+  },
+  {
+    "js": "_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; apiPost=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; apiDelete=async function(){return {ok:true};};",
+    "wait": 120
+  },
+  {
+    "js": "document.getElementById('linkToLoginFromWelcomeBtn').click();",
+    "wait": 250
+  },
+  {
+    "js": "(function(){document.getElementById('loginPhone').value='13760449307';document.getElementById('loginPassword').value='admin888';document.getElementById('loginBtn').click();})()",
+    "wait": 1300
+  },
+  {
+    "js": "document.getElementById('btnAdminBackToPractice').click();",
+    "wait": 600
+  },
+  {
+    "js": "switchExam('hrm3'); switchTab('practice'); qType='single'; jumpTo(2); document.querySelector('#chipRow .chip[data-type=\"multi\"]').click(); jumpTo(4);",
+    "wait": 250
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), sKey:getSKey(), switchVisible:!document.getElementById('examSwitch').classList.contains('hidden')})",
+    "name": "管理员HR三级：单选第3多选第5"
+  },
+  {
+    "js": "switchExam('hrm3_pro');",
+    "wait": 250
+  },
+  {
+    "eval": "({exam:currentExamId, qType:qType, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), storeExams:Object.keys(DB._examStore||{})})",
+    "name": "管理员切专业技能：进度独立"
+  },
+  {
+    "js": "switchExam('hrm3');",
+    "wait": 250
+  },
+  {
+    "eval": "({exam:currentExamId, qType:qType, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx))})",
+    "name": "管理员切回HR三级：进度恢复"
+  },
+  {
+    "js": "document.getElementById('switchVersionBtn').click();",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('#versionCards .version-card[data-version=\"economist\"]').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), sKey:getSKey()})",
+    "name": "管理员切经济师版本：进度独立"
+  },
+  {
+    "js": "document.getElementById('headerAdminBtn').click();",
+    "wait": 600
+  },
+  {
+    "eval": "({adminMode:adminMode, examHidden:document.getElementById('examSwitch').classList.contains('hidden'), home:!!document.querySelector('.admin-home-tile[data-go=\"payments\"]')})",
+    "name": "管理员后台仍可用"
+  }
+]

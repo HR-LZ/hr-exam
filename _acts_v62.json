@@ -1,0 +1,136 @@
+[
+  {
+    "js": "localStorage.clear(); location.reload();",
+    "wait": 3300
+  },
+  {
+    "js": "_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; apiPost=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; apiDelete=async function(){return {ok:true};};",
+    "wait": 120
+  },
+  {
+    "js": "document.getElementById('linkToRegisterFromWelcomeBtn').click();",
+    "wait": 250
+  },
+  {
+    "js": "(function(){var set=function(id,v){document.getElementById(id).value=v;};set('regPhone','13760449392');set('regPassword','123456');set('regPassword2','123456');set('regName','隔离测试');set('regSecurityQ','我第一只宠物的名字');set('regSecurityA','小球');document.getElementById('regBtn').click();})()",
+    "wait": 1300
+  },
+  {
+    "eval": "({logged:!!currentUser, phone:currentUser&&currentUser.phone, version:getVersion(), exam:currentExamId, sKey:getSKey()})",
+    "name": "注册进入企业人力三级"
+  },
+  {
+    "js": "switchTab('practice'); qType='single'; currentIdx=0; render(); jumpTo(2);",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('#chipRow .chip[data-type=\"multi\"]').click(); jumpTo(4); toggleFav(getCurrentList()[currentIdx].id);",
+    "wait": 220
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, idx:currentIdx, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), fav:Object.keys(DB.favorites).length, sKey:getSKey(), storedKeys:Object.keys(localStorage).filter(function(k){return k.indexOf('hr_exam_v5_data_')===0;})})",
+    "name": "HR三级：单选第3题、多选第5题",
+    "shot": "01-hrm3-multi.png"
+  },
+  {
+    "js": "document.getElementById('switchVersionBtn').click();",
+    "wait": 220
+  },
+  {
+    "js": "document.querySelector('#versionCards .version-card[data-version=\"economist\"]').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, idx:currentIdx, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), fav:Object.keys(DB.favorites).length, sKey:getSKey(), headerSub:document.getElementById('headerSubtitle').textContent})",
+    "name": "切经济师：进度应归零不串题",
+    "shot": "02-economist-fresh.png"
+  },
+  {
+    "js": "switchTab('practice'); qType='single'; currentIdx=0; render(); jumpTo(6);",
+    "wait": 180
+  },
+  {
+    "js": "document.querySelector('#chipRow .chip[data-type=\"multi\"]').click(); jumpTo(1); toggleFav(getCurrentList()[currentIdx].id);",
+    "wait": 200
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, idx:currentIdx, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), fav:Object.keys(DB.favorites).length, sKey:getSKey()})",
+    "name": "经济师：单选第7题、多选第2题",
+    "shot": "03-economist-multi.png"
+  },
+  {
+    "js": "document.getElementById('switchVersionBtn').click();",
+    "wait": 220
+  },
+  {
+    "js": "document.querySelector('#versionCards .version-card[data-version=\"hrm3\"]').click();",
+    "wait": 900
+  },
+  {
+    "js": "switchTab('practice');",
+    "wait": 200
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, singleIdx:DB.practiceIdx.single, multiIdx:DB.practiceIdx.multi, fav:Object.keys(DB.favorites).length, sKey:getSKey()})",
+    "name": "切回HR三级：单选仍第3题",
+    "shot": "04-hrm3-back-single.png"
+  },
+  {
+    "js": "document.querySelector('#chipRow .chip[data-type=\"multi\"]').click();",
+    "wait": 200
+  },
+  {
+    "eval": "({version:getVersion(), qType:qType, idx:currentIdx, fav:Object.keys(DB.favorites).length})",
+    "name": "切回HR三级：多选仍第5题",
+    "shot": "05-hrm3-back-multi.png"
+  },
+  {
+    "js": "location.reload();",
+    "wait": 3300
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, singleIdx:DB.practiceIdx.single, multiIdx:DB.practiceIdx.multi, fav:Object.keys(DB.favorites).length, sKey:getSKey()})",
+    "name": "刷新后HR三级进度保持"
+  },
+  {
+    "js": "document.getElementById('switchVersionBtn').click();",
+    "wait": 220
+  },
+  {
+    "js": "document.querySelector('#versionCards .version-card[data-version=\"economist\"]').click();",
+    "wait": 900
+  },
+  {
+    "js": "switchTab('practice');",
+    "wait": 200
+  },
+  {
+    "eval": "({version:getVersion(), exam:currentExamId, qType:qType, singleIdx:DB.practiceIdx.single, multiIdx:DB.practiceIdx.multi, fav:Object.keys(DB.favorites).length, sKey:getSKey()})",
+    "name": "刷新后切经济师：进度独立保持",
+    "shot": "06-economist-back-single.png"
+  },
+  {
+    "js": "document.querySelector('#chipRow .chip[data-type=\"multi\"]').click();",
+    "wait": 200
+  },
+  {
+    "eval": "({version:getVersion(), qType:qType, idx:currentIdx, fav:Object.keys(DB.favorites).length})",
+    "name": "刷新后切经济师：多选仍第2题"
+  },
+  {
+    "js": "switchExam('economist');",
+    "wait": 300
+  },
+  {
+    "eval": "({exam:currentExamId, qType:qType, pIdx:JSON.parse(JSON.stringify(DB.practiceIdx)), storeExams:Object.keys(DB._examStore||{})})",
+    "name": "子考试切换后独立状态"
+  },
+  {
+    "js": "switchExam('economist_base');",
+    "wait": 300
+  },
+  {
+    "eval": "({exam:currentExamId, qType:qType, idx:currentIdx, multiIdx:DB.practiceIdx.multi})",
+    "name": "切回经济基础恢复原进度"
+  }
+]

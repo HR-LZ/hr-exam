@@ -1,0 +1,58 @@
+[
+  {
+    "js": "localStorage.clear(); location.reload();",
+    "wait": 3300
+  },
+  {
+    "js": "_apiProbeDone=true; API_OK=false; apiGet=async function(){return null;}; apiPost=async function(){return {ok:true};}; apiPut=async function(){return {ok:true};}; apiDelete=async function(){return {ok:true};};",
+    "wait": 120
+  },
+  {
+    "js": "document.getElementById('linkToRegisterFromWelcomeBtn').click();",
+    "wait": 250
+  },
+  {
+    "js": "(function(){var set=function(id,v){document.getElementById(id).value=v;};set('regPhone','13760449393');set('regPassword','123456');set('regPassword2','123456');set('regName','错题隔离');set('regSecurityQ','我第一只宠物的名字');set('regSecurityA','小球');document.getElementById('regBtn').click();})()",
+    "wait": 1300
+  },
+  {
+    "js": "(function(){switchTab('practice'); qType='single'; jumpTo(2); var q=getCurrentQuestion(); var wrongOpt=['A','B','C','D'].filter(function(l){return l!==q.ans;})[0]; document.querySelector('.opt-btn[data-opt=\"'+wrongOpt+'\"]').click();})()",
+    "wait": 250
+  },
+  {
+    "eval": "({version:getVersion(), wrong:Object.keys(DB.wrongBook), answered:DB.stats.totalAnswered, sKey:getSKey()})",
+    "name": "HR三级答错一题"
+  },
+  {
+    "js": "document.getElementById('switchVersionBtn').click();",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('#versionCards .version-card[data-version=\"economist\"]').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({version:getVersion(), wrong:Object.keys(DB.wrongBook), answered:DB.stats.totalAnswered, sKey:getSKey()})",
+    "name": "经济师错题本与统计应为空"
+  },
+  {
+    "js": "(function(){switchTab('practice'); qType='single'; jumpTo(6); var q=getCurrentQuestion(); var wrongOpt=['A','B','C','D'].filter(function(l){return l!==q.ans;})[0]; document.querySelector('.opt-btn[data-opt=\"'+wrongOpt+'\"]').click();})()",
+    "wait": 250
+  },
+  {
+    "eval": "({version:getVersion(), wrong:Object.keys(DB.wrongBook), answered:DB.stats.totalAnswered})",
+    "name": "经济师答错一题"
+  },
+  {
+    "js": "document.getElementById('switchVersionBtn').click();",
+    "wait": 200
+  },
+  {
+    "js": "document.querySelector('#versionCards .version-card[data-version=\"hrm3\"]').click();",
+    "wait": 900
+  },
+  {
+    "eval": "({version:getVersion(), wrong:Object.keys(DB.wrongBook), answered:DB.stats.totalAnswered, sKey:getSKey()})",
+    "name": "切回HR三级错题与统计独立保持"
+  }
+]
